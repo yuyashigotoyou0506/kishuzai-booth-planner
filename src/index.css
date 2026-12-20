@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ac-cream: #fffdf5;
+    --ac-cream-soft: #f9f5e6;
+    --ac-border: #e5d8bc;
+    --ac-border-strong: #d3c19e;
+    --ac-brown: #4a3728;
+    --ac-brown-muted: #7c6855;
+    --ac-wood: #b9783a;
+    --ac-wood-dark: #8c5320;
+    --ac-leaf: #46b272;
+    --ac-leaf-dark: #2f8c55;
+    --ac-sky: #4db3d6;
+    --ac-coral: #ea6f52;
+    --ac-sunny: #f4c145;
+    --print-scale: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic',
+      'HGMaruGothicMPRO', 'Yu Gothic UI', 'Meiryo', sans-serif;
+    color: var(--ac-brown);
+    font-feature-settings: "palt";
+  }
+
+  input,
+  select,
+  button,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* あつ森風の優しいドット模様背景（2Dワークスペース外周） */
+.ac-canvas-bg {
+  background-color: #ebf3e4;
+  background-image: radial-gradient(rgba(104, 152, 92, 0.16) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+
+/* クリーム色のふっくらカード */
+.ac-card {
+  background-color: #fffdf5;
+  border: 2px solid #e6dac0;
+  border-radius: 18px;
+  box-shadow: 0 3px 0 #e0d2b4;
+}
+
+/* 押し心地のあるぷっくりボタン */
+.ac-btn {
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    box-shadow 0.12s ease;
+}
+.ac-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.ac-btn-leaf {
+  background-color: #46b272;
+  color: #ffffff;
+  border-bottom: 3px solid #2e8953;
+}
+.ac-btn-leaf:hover:not(:disabled) {
+  background-color: #3da366;
+}
+.ac-btn-leaf:active:not(:disabled) {
+  border-bottom-width: 1px;
+}
+
+.ac-btn-wood {
+  background-color: #be7b3c;
+  color: #ffffff;
+  border-bottom: 3px solid #8f5722;
+}
+.ac-btn-wood:hover:not(:disabled) {
+  background-color: #ad6c30;
+}
+.ac-btn-wood:active:not(:disabled) {
+  border-bottom-width: 1px;
+}
+
+.ac-btn-cream {
+  background-color: #fffdf5;
+  color: #4a3728;
+  border: 2px solid #e2d5b8;
+  border-bottom: 3px solid #d4c3a0;
+}
+.ac-btn-cream:hover:not(:disabled) {
+  background-color: #f9f3e1;
+}
+
+.ac-btn-sky {
+  background-color: #4db3d6;
+  color: #ffffff;
+  border-bottom: 3px solid #328cae;
+}
+.ac-btn-sky:hover:not(:disabled) {
+  background-color: #3fa5c9;
+}
+
+.ac-btn-coral {
+  background-color: #ea6f52;
+  color: #ffffff;
+  border-bottom: 3px solid #c24d33;
+}
+.ac-btn-coral:hover:not(:disabled) {
+  background-color: #dd6043;
+}
+
+/* 数値入力やサイズ表示の見やすい等幅数字 */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ぽよんと弾む出現アニメーション（ふきだし通知・モーダル用） */
+@keyframes ac-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-ac-pop {
+  animation: ac-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* やさしい丸みスクロールバー */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d7c9ae;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b9a683;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 2D図面のA4横向き印刷専用スタイル（業務用にクリーンな白背景で出力） */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    height: 100% !important;
+    background: #ffffff !important;
+    overflow: hidden !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-stage-area {
+    position: fixed !important;
+    inset: 0 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 8mm 0 0 0 !important;
+  }
+
+  .print-stage-scale-box {
+    transform: scale(var(--print-scale, 1)) !important;
+    transform-origin: top center !important;
+  }
+}
