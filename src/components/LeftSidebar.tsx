@@ -77,6 +77,7 @@ const GENRE_STYLES: Record<string, GenreStyle> = {
   床材: { bg: 'bg-[#f3ece2]', accent: 'text-[#735438]', order: 12 },
   ラグ: { bg: 'bg-[#eaf6e8]', accent: 'text-[#367a3e]', order: 13 },
   サンプル: { bg: 'bg-[#f7efe4]', accent: 'text-[#855a2c]', order: 14 },
+  展示会備品: { bg: 'bg-[#e8f0f8]', accent: 'text-[#335b82]', order: 15 },
 };
 
 function getGenreStyle(genre: string): GenreStyle {

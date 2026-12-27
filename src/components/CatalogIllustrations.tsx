@@ -287,6 +287,43 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
     );
   }
 
+  if (name.includes('モニターラック')) {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* 上部32インチモニター */}
+        <rect x="8" y="6" width="32" height="17" rx="2.2" fill="#2b2e33" stroke={STROKE} strokeWidth="2.1" />
+        <rect x="11" y="9" width="26" height="11" rx="1" fill="#e6f4ea" />
+        <rect x="13" y="10.5" width="14" height="3" rx="0.8" fill="#46b272" />
+        {/* スチール支柱＋3段棚 */}
+        <line x1="13" y1="23" x2="13" y2="39" stroke="#30343a" strokeWidth="2.4" />
+        <line x1="35" y1="23" x2="35" y2="39" stroke="#30343a" strokeWidth="2.4" />
+        <rect x="11" y="26.5" width="26" height="2.6" rx="1" fill="#555c66" stroke={STROKE} strokeWidth="1.2" />
+        <rect x="11" y="31.5" width="26" height="2.6" rx="1" fill="#555c66" stroke={STROKE} strokeWidth="1.2" />
+        <rect x="11" y="36.5" width="26" height="2.6" rx="1" fill="#555c66" stroke={STROKE} strokeWidth="1.2" />
+        {/* 4輪キャスター */}
+        <circle cx="13" cy="41.5" r="2.3" fill="#22252a" />
+        <circle cx="35" cy="41.5" r="2.3" fill="#22252a" />
+      </svg>
+    );
+  }
+
+  if (name.includes('モニター') || genre === '展示会備品') {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* 32インチモニター本体 */}
+        <rect x="6" y="9" width="36" height="23" rx="2.5" fill="#2b2e33" stroke={STROKE} strokeWidth="2.3" />
+        <rect x="9.5" y="12.5" width="29" height="16" rx="1.2" fill="#f2f6ee" />
+        <rect x="12" y="15" width="24" height="3.5" rx="1" fill="#46b272" />
+        <rect x="12" y="20.5" width="11" height="5.5" rx="1" fill="#cde6d3" />
+        <line x1="26" y1="22" x2="35" y2="22" stroke="#b9783a" strokeWidth="2" strokeLinecap="round" />
+        <line x1="26" y1="25.5" x2="33" y2="25.5" stroke="#b5a58d" strokeWidth="1.8" strokeLinecap="round" />
+        {/* ネック＆台座スタンド */}
+        <rect x="21.5" y="32" width="5" height="6" fill="#444a52" stroke={STROKE} strokeWidth="1.6" />
+        <rect x="14" y="37.5" width="20" height="3.8" rx="1.5" fill="#30343a" stroke={STROKE} strokeWidth="1.8" />
+      </svg>
+    );
+  }
+
   if (name.includes('床材サンプル')) {
     const plankCols = ['#d49a6a', '#e6c192', '#f2d9ad', '#ead09e', '#c4986a', '#b5875a', '#efd3a2', '#e5c590'];
     return (

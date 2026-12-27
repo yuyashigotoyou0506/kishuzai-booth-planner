@@ -9,6 +9,8 @@ import {
   buildJasSampleAllRack,
   buildMarcheStall,
   buildModorinae,
+  buildMonitor,
+  buildMonitorRack,
   buildPamphletRack,
   buildRug,
   buildTapestry,
@@ -96,7 +98,11 @@ export function buildItem3DModel(
     root = buildZakkaModel(item);
   }
   // 3. 商品名・メーカー固有の専用モデル
-  else if (name.includes('床材サンプル')) {
+  else if (name.includes('モニターラック')) {
+    root = buildMonitorRack(item);
+  } else if (name === 'モニター' || (genre === '展示会備品' && name.includes('モニター'))) {
+    root = buildMonitor(item);
+  } else if (name.includes('床材サンプル')) {
     root = buildFlooringSampleRack(item);
   } else if (name.includes('県内全社')) {
     root = buildJasSampleAllRack(item);

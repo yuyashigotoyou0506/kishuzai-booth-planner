@@ -45,7 +45,10 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
   { id: 'cat-1786519549119', name: 'JASサンプル（木材正角）', w: 80, h: 12, z: 12, genre: 'サンプル', maker: '和歌山県', material: 'ヒノキ', color: '#eed2aa' },
   { id: 'cat-1786519549120', name: 'JASサンプル（木材平角）', w: 80, h: 20, z: 10, genre: 'サンプル', maker: '和歌山県', material: 'ヒノキ', color: '#eed2aa' },
   { id: 'cat-1786519549121', name: 'JASサンプル材（県内全社）', w: 111, h: 60, z: 140, genre: 'サンプル', maker: '和歌山県', material: 'スギ', color: DEFAULT_WOOD_COLOR },
-  { id: 'cat-1786519549122', name: '床材サンプル', w: 90, h: 25, z: 100, genre: 'サンプル', maker: '和歌山県', material: 'スギ・ヒノキ・シイ', color: DEFAULT_WOOD_COLOR },
+  { id: 'cat-1786519549122', name: '床材サンプル', w: 90, h: 25, z: 80, genre: 'サンプル', maker: '和歌山県', material: 'スギ・ヒノキ・シイ', color: DEFAULT_WOOD_COLOR },
+  // 展示会備品（32インチモニター＆キャスター付き3段スチールモニターラック）
+  { id: 'cat-1789200000001', name: 'モニター', w: 73, h: 22, z: 48, genre: '展示会備品', maker: '和歌山県', material: '金属', color: '#2b2e33' },
+  { id: 'cat-1789200000002', name: 'モニターラック', w: 73, h: 40, z: 150, genre: '展示会備品', maker: '和歌山県', material: '金属', color: '#30343a' },
   { id: 'cat-1786520727367', name: 'Jパネル', w: 90, h: 90, z: 3, genre: '床材', maker: '和歌山県', material: 'スギ', color: '#d8b080' },
   { id: 'cat-1786520727368', name: '木の玉プール', w: 160, h: 160, z: 30, genre: '玩具', maker: '和歌山県', material: 'ヒノキ', color: DEFAULT_WOOD_COLOR },
   { id: 'cat-1786520727369', name: '木製マット（木の玉プール用）', w: 190, h: 190, z: 1, genre: '床材', maker: '和歌山県', material: 'ヒノキ', color: '#dfb886' },

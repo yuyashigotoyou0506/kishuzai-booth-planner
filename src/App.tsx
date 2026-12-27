@@ -47,12 +47,18 @@ interface SavedState {
 }
 
 function mergeDefaultCatalog(saved: CatalogItem[]): CatalogItem[] {
-  const existingIds = new Set(saved.map((c) => c.id));
-  const existingNames = new Set(saved.map((c) => c.name));
+  const synced = saved.map((c) => {
+    if (c.id === 'cat-1786519549122' && c.z === 100) {
+      return { ...c, z: 80 };
+    }
+    return c;
+  });
+  const existingIds = new Set(synced.map((c) => c.id));
+  const existingNames = new Set(synced.map((c) => c.name));
   const added = DEFAULT_CATALOG.filter(
     (item) => !existingIds.has(item.id) && !existingNames.has(item.name)
   );
-  return added.length > 0 ? [...saved, ...added] : saved;
+  return added.length > 0 ? [...synced, ...added] : synced;
 }
 
 function loadInitialState(): SavedState {

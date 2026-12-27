@@ -424,19 +424,26 @@ export function computeItemBaseHeights(items: PlacedItem[]): Map<string, number>
 
     result.set(item.id, baseZ);
 
-    // 床材・マットも上に乗れる土台として扱う（壁掛けパネルは土台にしない）
+    // 床材・マット・テーブル・展示台も上に乗れる土台として扱う（壁掛けパネルやモニター自体は土台にしない）
+    const isMonitor = item.genre === '展示会備品' && item.name === 'モニター';
     const canBeBase =
       !isVisitor &&
       !isWallPanel &&
+      !isMonitor &&
       item.genre !== '区画' &&
       !(OBSTACLE_GENRES as readonly string[]).includes(item.genre);
     if (canBeBase) {
+      // 展示台・屋台は屋根高さではなくカウンター天板高さを基準にする
+      const surfaceH =
+        item.genre === '展示台' || item.genre === '屋台'
+          ? (item.z || 0) * 0.45 + 3
+          : item.z || 0;
       placed.push({
         left: myLeft,
         right: myRight,
         top: myTop,
         bottom: myBottom,
-        maxZ: baseZ + (item.z || 0),
+        maxZ: baseZ + surfaceH,
         genre: item.genre,
       });
     }

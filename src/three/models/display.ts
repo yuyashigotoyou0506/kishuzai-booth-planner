@@ -5,8 +5,8 @@ import { addBox, addCylinder, addRodBetween, addRoundedBox } from './furniture';
 
 /**
  * 床材サンプル（8枚立てかけ棚）
- * 実物仕様：L字立てかけフレーム（W90×D25×H80cm）に、縦方向の床材サンプル（各W10×長さ100×厚0.8cm）を
- * スギ2枚・桧2枚・シイ2枚・桧の台形集成材2枚の計8枚並べて立てかけた展示什器
+ * 実物仕様：L字立てかけフレーム（W90×D25×H80cm）に、縦方向の床材サンプル（各W10×厚0.8cm）を
+ * スギ2枚・桧2枚・シイ2枚・桧の台形集成材2枚の計8枚並べて立てかけ、サンプル上端がフレーム天板高さにピッタリ収まる設計
  */
 export function buildFlooringSampleRack(item: PlacedItem): THREE.Group {
   const g = new THREE.Group();
@@ -15,8 +15,9 @@ export function buildFlooringSampleRack(item: PlacedItem): THREE.Group {
   const frameSpecies = sp || 'スギ';
 
   // L字フレーム寸法（基準: W90 × D25 × H80cm）
-  const frameH = Math.min(80, Math.max(40, H * 0.8));
+  const frameH = Math.max(40, H);
   const baseThick = 2.6;
+  const topCapThick = 2.2;
   const backPostW = 3.2;
   const backPostD = 3.4;
   const backZ = -d / 2 + backPostD / 2;
@@ -37,10 +38,10 @@ export function buildFlooringSampleRack(item: PlacedItem): THREE.Group {
     addRoundedBox(
       g,
       pw,
-      frameH - baseThick,
+      frameH - baseThick - topCapThick,
       backPostD,
       px,
-      baseThick + (frameH - baseThick) / 2,
+      baseThick + (frameH - baseThick - topCapThick) / 2,
       backZ,
       frameCol,
       'wood',
@@ -64,21 +65,37 @@ export function buildFlooringSampleRack(item: PlacedItem): THREE.Group {
     );
   });
 
-  // 背面横桟（3本：下・中・最上部、8枚の床材を後ろからしっかり支える）
+  // フレーム最上部の天板キャップ（サンプル上端がこの高さと揃う）
+  addRoundedBox(
+    g,
+    w,
+    topCapThick,
+    backPostD + 2.6,
+    0,
+    frameH - topCapThick / 2,
+    backZ + 1.0,
+    frameCol,
+    'wood-horizontal',
+    frameSpecies,
+    0.35
+  );
+
+  // 背面横桟（下・中の2本＋天板直下の受け桟）
   const railD = 2.0;
   const railZ = backZ + backPostD / 2 + railD / 2 - 0.6;
-  [frameH * 0.3, frameH * 0.65, frameH - 2.2].forEach((ry) => {
-    addRoundedBox(g, w, 4.0, railD, 0, ry, railZ, frameCol, 'wood-horizontal', frameSpecies, 0.3);
+  [frameH * 0.32, frameH * 0.66, frameH - topCapThick - 1.8].forEach((ry) => {
+    addRoundedBox(g, w, 3.6, railD, 0, ry, railZ, frameCol, 'wood-horizontal', frameSpecies, 0.3);
   });
 
-  // 2) 縦方向に立てかけた8枚の床材サンプル（W10 × 長さ100 × 厚0.8cm）
-  // 幾何学的に底板上面(y0, z0)から背面横桟前面(frameH, z1)へ正確に立てかける
-  const boardLen = Math.max(40, H);
+  // 2) 縦方向に立てかけた8枚の床材サンプル（W10 × 厚0.8cm、上端がフレーム天板高さ frameH を超えない長さ）
   const boardT = 0.8; // 約8mm厚
   const y0 = baseThick;
   const z0 = stopZ - stopD / 2 - boardT / 2 - 0.3;
   const z1 = railZ + railD / 2 + boardT / 2;
-  const tilt = Math.atan2(Math.max(2, z0 - z1), Math.max(20, frameH - y0));
+  const riseY = Math.max(20, frameH - y0);
+  const tilt = Math.atan2(Math.max(2, z0 - z1), riseY);
+  // 上端がフレーム天板高さ frameH とピッタリ一致する斜辺長（上に一切突き抜けない）
+  const boardLen = Math.max(20, riseY / Math.cos(tilt) - 0.5);
 
   const samples: { col: string; kind: 'wood' | 'wood-laminated'; species: string }[] = [
     // スギ 2枚（赤身寄り・白太寄り）
@@ -770,6 +787,172 @@ export function buildRug(item: PlacedItem): THREE.Group {
   const mesh = addCylinder(g, 0.5, 0.5, 1.4, 0, 0.7, 0, color, 'carpet', '', 40);
   mesh.scale.set(w, 1, d);
   mesh.castShadow = false;
+  return g;
+}
+
+/**
+ * 共通ヘルパー：32インチ液晶ディスプレイ本体（薄型マットブラックベゼル＋紀州材PR画面表示＋背面VESA部）
+ */
+function buildMonitorScreen(w: number, screenH: number, bodyCol: string): THREE.Group {
+  const sg = new THREE.Group();
+  const frameCol = bodyCol || '#26292e';
+  const bezel = 1.4;
+  const bodyT = 2.6;
+
+  // 外枠ベゼル本体
+  addRoundedBox(sg, w, screenH, bodyT, 0, 0, 0, frameCol, 'matte', '', 0.45);
+  // 背面VESAマウント凸部
+  addRoundedBox(sg, w * 0.38, screenH * 0.42, 1.8, 0, 0, -bodyT / 2 - 0.8, '#1e2024', 'matte', '', 0.3);
+
+  // 液晶パネル表示面（紀州材PR動画・スライド風の爽やかな表示）
+  const innerW = w - bezel * 2;
+  const innerH = screenH - bezel * 2 - 0.8;
+  addBox(sg, innerW, innerH, 0.25, 0, 0.3, bodyT / 2 + 0.08, '#f6f3e8', 'paper');
+  // 上部グリーン見出し帯
+  addBox(sg, innerW * 0.9, innerH * 0.16, 0.12, 0, innerH * 0.34, bodyT / 2 + 0.2, '#3a965e', 'paper');
+  // 中央に森・紀州材写真風ビジュアル＋説明ライン
+  addBox(sg, innerW * 0.44, innerH * 0.56, 0.12, -innerW * 0.22, -innerH * 0.1, bodyT / 2 + 0.2, '#cfe5d2', 'paper');
+  addBox(sg, innerW * 0.36, innerH * 0.08, 0.12, innerW * 0.24, innerH * 0.08, bodyT / 2 + 0.2, '#b9783a', 'paper');
+  addBox(sg, innerW * 0.36, innerH * 0.05, 0.12, innerW * 0.24, -innerH * 0.05, bodyT / 2 + 0.2, '#b0a492', 'paper');
+  addBox(sg, innerW * 0.3, innerH * 0.05, 0.12, innerW * 0.21, -innerH * 0.16, bodyT / 2 + 0.2, '#b0a492', 'paper');
+  addBox(sg, innerW * 0.34, innerH * 0.05, 0.12, innerW * 0.23, -innerH * 0.27, bodyT / 2 + 0.2, '#b0a492', 'paper');
+  // 下部電源LEDインジケーター
+  addCylinder(sg, 0.35, 0.35, 0.2, w / 2 - 3.5, -screenH / 2 + 0.7, bodyT / 2 + 0.1, '#46b272', 'matte', '', 10).rotation.x = Math.PI / 2;
+
+  return sg;
+}
+
+/**
+ * 展示会備品『モニター』（32インチ据置型・机や棚の上に直接配置可能）
+ */
+export function buildMonitor(item: PlacedItem): THREE.Group {
+  const g = new THREE.Group();
+  const { w, h: d, z: H, color } = item;
+  const col = color && color.toLowerCase() !== '#e8c396' ? color : '#2b2e33';
+
+  const screenH = Math.min(H * 0.84, w * 0.575);
+  const standBaseH = 1.4;
+  const neckH = Math.max(4, H - screenH);
+  const screenCenterY = H - screenH / 2;
+
+  // 薄型フラット台座（底面 y=0 厳密接地）
+  addRoundedBox(g, Math.min(w * 0.44, 34), standBaseH, Math.min(d, 22), 0, standBaseH / 2, 0, col, 'metal', '', 0.35);
+
+  // ネック支柱（台座後部から液晶背面へ斜め接続）
+  const neckZ = -d * 0.12;
+  addRodBetween(
+    g,
+    new THREE.Vector3(0, standBaseH, neckZ - 2),
+    new THREE.Vector3(0, screenCenterY, neckZ + 0.5),
+    2.2,
+    2.6,
+    col,
+    'metal',
+    '',
+    12
+  );
+
+  // 32インチ液晶画面本体
+  const screen = buildMonitorScreen(w, screenH, col);
+  screen.position.set(0, screenCenterY, neckZ + 2.8);
+  g.add(screen);
+
+  return g;
+}
+
+/**
+ * 展示会備品『モニターラック』（32インチモニター＋3段棚付きスチールラック＋4輪キャスター・全高150cm＝モニター上端）
+ */
+export function buildMonitorRack(item: PlacedItem): THREE.Group {
+  const g = new THREE.Group();
+  const { w, h: d, z: H, color } = item;
+  const steelCol = color && color.toLowerCase() !== '#e8c396' ? color : '#30343a';
+  const shelfCol = '#3b4048';
+
+  const casterR = 2.6;
+  const casterTotalH = casterR * 2 + 1.4; // 約6.6cm
+  const screenH = Math.min(43, w * 0.575); // 32インチ16:9の画面高（約42cm）
+  const screenTopY = H; // 全高150cmがモニター上部
+  const screenCenterY = screenTopY - screenH / 2;
+  const screenBotY = screenTopY - screenH;
+
+  const postR = 1.3;
+  const ix = w / 2 - 2.6;
+  const iz = d / 2 - 2.6;
+  const lowerRackH = Math.max(60, screenBotY - 10); // 下部3段ラック部の高さ（約95〜98cm）
+
+  // 1) 4輪キャスター（床 y=0 厳密接地）
+  [
+    [-ix, -iz],
+    [ix, -iz],
+    [-ix, iz],
+    [ix, iz],
+  ].forEach(([cx, cz]) => {
+    // ゴムキャスター輪
+    const wheel = addCylinder(g, casterR, casterR, 1.8, cx, casterR, cz, '#1c1e22', 'matte', '', 18);
+    wheel.rotation.z = Math.PI / 2;
+    // キャスターフォーク金具＆取付プレート
+    addBox(g, 2.8, casterR * 1.15, 2.6, cx, casterR * 1.45, cz, '#8c949e', 'metal');
+    addBox(g, 4.0, 0.9, 4.0, cx, casterTotalH - 0.45, cz, '#68707a', 'metal');
+  });
+
+  // 2) 4本のスチールラック支柱（前2本は下部ラック天面まで、後2本はモニター固定部まで立ち上がる）
+  [-ix, ix].forEach((px) => {
+    // 前支柱（キャスター上〜下部3段目棚まで）
+    addCylinder(
+      g,
+      postR,
+      postR,
+      lowerRackH - casterTotalH,
+      px,
+      casterTotalH + (lowerRackH - casterTotalH) / 2,
+      iz,
+      steelCol,
+      'metal',
+      '',
+      16
+    );
+    // 後支柱（キャスター上〜モニターマウント上部まで1本通し）
+    const backPostTop = screenCenterY + screenH * 0.25;
+    addCylinder(
+      g,
+      postR,
+      postR,
+      backPostTop - casterTotalH,
+      px,
+      casterTotalH + (backPostTop - casterTotalH) / 2,
+      -iz,
+      steelCol,
+      'metal',
+      '',
+      16
+    );
+  });
+
+  // 3) 下部の3段スチール棚板（機材・PC・パンフレット収納用）
+  const shelfRatios = [0.14, 0.56, 0.98];
+  const shelfThick = 2.0;
+  shelfRatios.forEach((r) => {
+    const sy = casterTotalH + (lowerRackH - casterTotalH) * r;
+    // 棚板本体（周囲にスチールフレーム縁取り）
+    addRoundedBox(g, w - 1.6, shelfThick, d - 1.6, 0, sy, 0, shelfCol, 'metal', '', 0.35);
+    // ワイヤーメッシュ風の繊細な横リブアクセント
+    addBox(g, w - 4, 0.6, d - 4, 0, sy + shelfThick / 2 + 0.1, 0, '#4a505a', 'metal');
+  });
+
+  // 4) モニター固定用VESA横バー＆縦マウントブラケット（後支柱2本にしっかり固定）
+  const mountZ = -iz + postR + 1.4;
+  addBox(g, ix * 2 + 2, 3.6, 2.0, 0, screenCenterY + 6, mountZ, '#22252a', 'metal');
+  addBox(g, ix * 2 + 2, 3.6, 2.0, 0, screenCenterY - 6, mountZ, '#22252a', 'metal');
+  [-11, 11].forEach((bx) => {
+    addBox(g, 2.4, 20, 1.6, bx, screenCenterY, mountZ + 1.2, '#1c1e22', 'metal');
+  });
+
+  // 5) 32インチ液晶モニター本体（上端がちょうど y = H = 150cm）
+  const screen = buildMonitorScreen(w, screenH, '#26292e');
+  screen.position.set(0, screenCenterY, mountZ + 3.4);
+  g.add(screen);
+
   return g;
 }
 
