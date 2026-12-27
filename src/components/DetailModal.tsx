@@ -134,24 +134,26 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       color: '#5c4033',
     };
 
-    // 基本は中央配置（名札付きで手前スペースが狭い場合は奥へ詰めて収める）
+    // 基本は中央配置（名札付きの場合は正面から見て左側に名札を並べ、展示品全体が正面から見えるようにする）
     let itemX = Math.max(0, Math.round((stageW / 2 - cat.w / 2) / 2) * 2);
     let itemY = Math.max(0, Math.round((stageD / 2 - cat.h / 2) / 2) * 2);
-    let plateX = itemX + Math.round((cat.w - plateTemplate.w) / 2);
-    let plateY = itemY + cat.h + 1;
+    let plateX = Math.max(0, itemX - plateTemplate.w - 1);
+    let plateY = Math.max(0, Math.min(stageD - plateTemplate.h, itemY + cat.h - plateTemplate.h));
 
     if (shouldAttachPlate) {
-      if (cat.h + 1 + plateTemplate.h <= stageD) {
-        // 手前に名札を置ける奥行きがある場合は、商品＋名札セット全体が奥行中央に収まるよう調整
-        const totalD = cat.h + 1 + plateTemplate.h;
-        itemY = Math.max(0, Math.round((stageD - totalD) / 2));
-        plateY = itemY + cat.h + 1;
-        plateX = Math.max(0, Math.min(stageW - plateTemplate.w, Math.round(itemX + (cat.w - plateTemplate.w) / 2)));
+      const gap = 1;
+      const totalW = plateTemplate.w + gap + cat.w;
+      if (totalW <= stageW) {
+        // セット全体（左：名札、右：展示品）を横方向の中央に美しく配置
+        plateX = Math.max(0, Math.round((stageW - totalW) / 2));
+        itemX = plateX + plateTemplate.w + gap;
       } else {
-        // 奥行きがギリギリ収まらない場合は商品の右横（手前寄り）に自動配置
-        plateX = Math.min(Math.max(0, stageW - plateTemplate.w), itemX + cat.w + 1);
-        plateY = Math.max(0, Math.min(stageD - plateTemplate.h, itemY + cat.h - plateTemplate.h));
+        // 横幅がギリギリの場合でも可能な限り展示品の左側へ配置
+        plateX = 0;
+        itemX = Math.max(0, stageW - cat.w);
       }
+      // 名札の手前位置を展示品の手前ラインに揃えて見やすく配置
+      plateY = Math.max(0, Math.min(stageD - plateTemplate.h, itemY + cat.h - plateTemplate.h));
     }
 
     const newChild: PlacedItem = {
