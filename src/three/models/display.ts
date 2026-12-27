@@ -4,6 +4,132 @@ import { getMaterial } from '../textures';
 import { addBox, addCylinder, addRodBetween, addRoundedBox } from './furniture';
 
 /**
+ * 床材サンプル（8枚立てかけ棚）
+ * 実物仕様：L字立てかけフレーム（W90×D25×H80cm）に、縦方向の床材サンプル（各W10×長さ100×厚0.8cm）を
+ * スギ2枚・桧2枚・シイ2枚・桧の台形集成材2枚の計8枚並べて立てかけた展示什器
+ */
+export function buildFlooringSampleRack(item: PlacedItem): THREE.Group {
+  const g = new THREE.Group();
+  const { w, h: d, z: H, color, material: sp } = item;
+  const frameCol = color || '#e8c396';
+  const frameSpecies = sp || 'スギ';
+
+  // L字フレーム寸法（基準: W90 × D25 × H80cm）
+  const frameH = Math.min(80, Math.max(40, H * 0.8));
+  const baseThick = 2.6;
+  const backPostW = 3.2;
+  const backPostD = 3.4;
+  const backZ = -d / 2 + backPostD / 2;
+
+  // 1) L字立てかけ棚フレーム（床 y=0 に厳密接地）
+  // 底板
+  addRoundedBox(g, w, baseThick, d, 0, baseThick / 2, 0, frameCol, 'wood-horizontal', frameSpecies, 0.35);
+  // 手前のズレ止めストッパーバー（床材の下端を受け止める）
+  const stopH = 3.2;
+  const stopD = 2.2;
+  const stopZ = d / 2 - stopD / 2 - 0.6;
+  addRoundedBox(g, w, stopH, stopD, 0, baseThick + stopH / 2, stopZ, frameCol, 'wood-horizontal', frameSpecies, 0.3);
+
+  // 背面支柱（左右＋中央補強の3本）
+  const postXs = [-w / 2 + backPostW / 2, 0, w / 2 - backPostW / 2];
+  postXs.forEach((px, idx) => {
+    const pw = idx === 1 ? 2.4 : backPostW;
+    addRoundedBox(
+      g,
+      pw,
+      frameH - baseThick,
+      backPostD,
+      px,
+      baseThick + (frameH - baseThick) / 2,
+      backZ,
+      frameCol,
+      'wood',
+      frameSpecies,
+      0.35
+    );
+  });
+
+  // 左右のL字コーナー補強（控えめな斜め受け）
+  [-w / 2 + backPostW / 2, w / 2 - backPostW / 2].forEach((sx) => {
+    addRodBetween(
+      g,
+      new THREE.Vector3(sx, baseThick + 1, d / 2 - 4),
+      new THREE.Vector3(sx, Math.min(24, frameH * 0.3), backZ + 1),
+      1.1,
+      1.1,
+      frameCol,
+      'wood',
+      frameSpecies,
+      10
+    );
+  });
+
+  // 背面横桟（3本：下・中・最上部、8枚の床材を後ろからしっかり支える）
+  const railD = 2.0;
+  const railZ = backZ + backPostD / 2 + railD / 2 - 0.6;
+  [frameH * 0.3, frameH * 0.65, frameH - 2.2].forEach((ry) => {
+    addRoundedBox(g, w, 4.0, railD, 0, ry, railZ, frameCol, 'wood-horizontal', frameSpecies, 0.3);
+  });
+
+  // 2) 縦方向に立てかけた8枚の床材サンプル（W10 × 長さ100 × 厚0.8cm）
+  // 幾何学的に底板上面(y0, z0)から背面横桟前面(frameH, z1)へ正確に立てかける
+  const boardLen = Math.max(40, H);
+  const boardT = 0.8; // 約8mm厚
+  const y0 = baseThick;
+  const z0 = stopZ - stopD / 2 - boardT / 2 - 0.3;
+  const z1 = railZ + railD / 2 + boardT / 2;
+  const tilt = Math.atan2(Math.max(2, z0 - z1), Math.max(20, frameH - y0));
+
+  const samples: { col: string; kind: 'wood' | 'wood-laminated'; species: string }[] = [
+    // スギ 2枚（赤身寄り・白太寄り）
+    { col: '#d49a6a', kind: 'wood', species: 'スギ' },
+    { col: '#e6c192', kind: 'wood', species: 'スギ' },
+    // 桧 2枚（明るく上品な紀州ヒノキ）
+    { col: '#f2d9ad', kind: 'wood', species: 'ヒノキ' },
+    { col: '#ead09e', kind: 'wood', species: 'ヒノキ' },
+    // シイ 2枚（落ち着いた広葉樹ブラウン）
+    { col: '#c4986a', kind: 'wood', species: 'ケヤキ' },
+    { col: '#b5875a', kind: 'wood', species: 'ケヤキ' },
+    // 桧の台形集成材 2枚（繊細な縦ストライプ集成木目）
+    { col: '#efd3a2', kind: 'wood-laminated', species: 'ヒノキ' },
+    { col: '#e5c590', kind: 'wood-laminated', species: 'ヒノキ' },
+  ];
+
+  const count = samples.length;
+  const gap = 0.6;
+  const boardW = Math.min(10, (w - 4 - gap * (count - 1)) / count);
+  const totalBoardsW = boardW * count + gap * (count - 1);
+  const startX = -totalBoardsW / 2 + boardW / 2;
+
+  samples.forEach((s, i) => {
+    const bx = startX + i * (boardW + gap);
+    const holder = new THREE.Group();
+    // 下端支点を中心に後方（-Z方向）へ傾ける
+    holder.position.set(bx, y0, z0);
+    holder.rotation.x = -tilt;
+
+    if (s.kind === 'wood-laminated') {
+      // wood-laminated は横縞テクスチャなので、板を横長で作ってZ軸90°回転し美しい縦ストライプ集成木目にする
+      const geo = new THREE.BoxGeometry(boardLen, boardW, boardT);
+      const mesh = new THREE.Mesh(geo, getMaterial(s.col, 'wood-laminated', s.species));
+      mesh.position.set(0, boardLen / 2, 0);
+      mesh.rotation.z = Math.PI / 2;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      holder.add(mesh);
+    } else {
+      const mesh = addBox(holder, boardW, boardLen, boardT, 0, boardLen / 2, 0, s.col, 'wood', s.species);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+
+    g.add(holder);
+  });
+
+  return g;
+}
+
+/**
  * JASサンプル材（県内全社）
  * 実物仕様（W111×D60×H140）：県内JAS構造材生産工場の角材3本を刀掛けのように3段展示する木製什器＋下部パンフレット置き棚
  */

@@ -28,6 +28,7 @@ export function getSpecial3DModelNote(item: Pick<CatalogItem, 'name' | 'genre' |
   if (name.includes('オルゴールトラック')) return '特別3Dモデル（ヒノキダンプトラック・アーチ窓＆荷台＋ウォルナット4輪）';
 
   // 大型展示品の特別3Dモデル（実物仕様準拠）
+  if (name.includes('床材サンプル')) return '特別3Dモデル（L字立てかけ棚＋縦8枚床材：スギ2・桧2・シイ2・桧台形集成材2）';
   if (name.includes('県内全社')) return '特別3Dモデル（3段刀掛けJAS構造材角材＋下部パンフレット置き棚）';
   if (name.includes('JASサンプル')) return '特別3Dモデル（長手木目＋左右年輪断面＋黒金属傾斜スタンド）';
   if (genre === '玩具' && name.includes('木の玉プール')) return '特別3Dモデル（3段木製円形枠＋立体木の玉敷き詰め）';

@@ -287,6 +287,31 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
     );
   }
 
+  if (name.includes('床材サンプル')) {
+    const plankCols = ['#d49a6a', '#e6c192', '#f2d9ad', '#ead09e', '#c4986a', '#b5875a', '#efd3a2', '#e5c590'];
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* L字立てかけフレーム（背面横桟＆底板） */}
+        <rect x="6" y="14" width="36" height="4" rx="1.2" fill={fill} stroke={STROKE} strokeWidth="1.8" />
+        <rect x="6" y="38" width="36" height="4" rx="1.5" fill={fill} stroke={STROKE} strokeWidth="2.1" />
+        {/* 縦に並ぶ8枚の床材（スギ2・桧2・シイ2・桧台形集成材2） */}
+        {plankCols.map((col, idx) => (
+          <rect
+            key={idx}
+            x={8 + idx * 4}
+            y="8"
+            width="3.6"
+            height="30"
+            rx="0.8"
+            fill={col}
+            stroke={STROKE}
+            strokeWidth="1.2"
+          />
+        ))}
+      </svg>
+    );
+  }
+
   if (name.includes('県内全社')) {
     return (
       <svg viewBox="0 0 48 48" className={className} fill="none">

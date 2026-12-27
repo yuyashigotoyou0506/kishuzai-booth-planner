@@ -4,6 +4,7 @@ import { ZoneClipResult } from '../../utils/geometry';
 import {
   buildEaselPanel,
   buildFloorPanel,
+  buildFlooringSampleRack,
   buildJasSample,
   buildJasSampleAllRack,
   buildMarcheStall,
@@ -95,7 +96,9 @@ export function buildItem3DModel(
     root = buildZakkaModel(item);
   }
   // 3. 商品名・メーカー固有の専用モデル
-  else if (name.includes('県内全社')) {
+  else if (name.includes('床材サンプル')) {
+    root = buildFlooringSampleRack(item);
+  } else if (name.includes('県内全社')) {
     root = buildJasSampleAllRack(item);
   } else if (name.includes('JASサンプル')) {
     root = buildJasSample(item);
