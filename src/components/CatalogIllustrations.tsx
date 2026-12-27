@@ -132,6 +132,106 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
     );
   }
 
+  if (name.includes('つみきゅ')) {
+    const isSlim = name.includes('スリム');
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* 後ろのクラフト箱 */}
+        <rect x="10" y="7" width="28" height="26" rx="2.5" fill="#c89f72" stroke={STROKE} strokeWidth="2.2" />
+        {/* カラーシール（通常＝水色、スリム＝ピンク） */}
+        <rect x={isSlim ? 13 : 19} y="10" width="10" height="10" rx="1.5" fill={isSlim ? '#e485a3' : '#57b4db'} stroke="#ffffff" strokeWidth="1" />
+        <circle cx={isSlim ? 18 : 24} cy="15" r="2.6" fill="#ffffff" />
+        {/* 手前の積み木 */}
+        {isSlim ? (
+          <>
+            <rect x="8" y="34" width="16" height="4" rx="1" fill="#f0d9b8" stroke={STROKE} strokeWidth="1.8" />
+            <rect x="10" y="29.5" width="14" height="4" rx="1" fill="#e5c195" stroke={STROKE} strokeWidth="1.8" />
+            <rect x="25" y="33" width="15" height="4" rx="1" transform="rotate(-18 32 35)" fill="#f0d9b8" stroke={STROKE} strokeWidth="1.8" />
+          </>
+        ) : (
+          <>
+            <rect x="8" y="32" width="10" height="9" rx="1.5" fill="#f0d9b8" stroke={STROKE} strokeWidth="1.8" />
+            <rect x="18" y="32" width="16" height="9" rx="1.5" fill="#e5c195" stroke={STROKE} strokeWidth="1.8" />
+            <rect x="14" y="24" width="14" height="8" rx="1.5" fill="#f0d9b8" stroke={STROKE} strokeWidth="1.8" />
+            <rect x="19" y="17" width="8" height="7" rx="1.5" fill="#dfb889" stroke={STROKE} strokeWidth="1.8" />
+          </>
+        )}
+      </svg>
+    );
+  }
+
+  if (name.includes('オルゴールカー')) {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* ヒノキ車体 */}
+        <path
+          d="M8 29 V24 Q8 22 10 22 H14 L18 14 H30 L34 22 H38 Q40 22 40 24 V29 Q40 31 38 31 H10 Q8 31 8 29 Z"
+          fill="#f1dab2"
+          stroke={STROKE}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        {/* 丸い貫通窓2つ */}
+        <circle cx="20.5" cy="19.5" r="2.6" fill="#fffdf5" stroke={STROKE} strokeWidth="1.8" />
+        <circle cx="27.5" cy="19.5" r="2.6" fill="#fffdf5" stroke={STROKE} strokeWidth="1.8" />
+        {/* ウォルナット車輪 */}
+        <circle cx="15" cy="32" r="5" fill="#5a3d2b" stroke={STROKE} strokeWidth="2" />
+        <circle cx="33" cy="32" r="5" fill="#5a3d2b" stroke={STROKE} strokeWidth="2" />
+        <circle cx="15" cy="32" r="1.4" fill="#d9b485" />
+        <circle cx="33" cy="32" r="1.4" fill="#d9b485" />
+      </svg>
+    );
+  }
+
+  if (name.includes('オルゴールトレイン')) {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* ウォルナット煙突＆屋根 */}
+        <rect x="14" y="12" width="5" height="8" rx="1.2" fill="#5a3d2b" stroke={STROKE} strokeWidth="1.8" />
+        <rect x="25" y="10" width="15" height="4" rx="1.5" fill="#5a3d2b" stroke={STROKE} strokeWidth="1.8" />
+        {/* ヒノキ機関車ボディ */}
+        <path
+          d="M8 31 L11 20 H26 V14 H39 V31 Z"
+          fill="#f1dab2"
+          stroke={STROKE}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        {/* 運転室の丸窓 */}
+        <circle cx="32.5" cy="21" r="3.2" fill="#fffdf5" stroke={STROKE} strokeWidth="1.8" />
+        {/* ウォルナット車輪 */}
+        <circle cx="16" cy="32.5" r="5" fill="#5a3d2b" stroke={STROKE} strokeWidth="2" />
+        <circle cx="33" cy="32.5" r="5" fill="#5a3d2b" stroke={STROKE} strokeWidth="2" />
+        <circle cx="16" cy="32.5" r="1.4" fill="#d9b485" />
+        <circle cx="33" cy="32.5" r="1.4" fill="#d9b485" />
+      </svg>
+    );
+  }
+
+  if (name.includes('オルゴールトラック')) {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* 前方キャブ */}
+        <path
+          d="M8 30 V22 Q8 14 16 14 H21 V30 Z"
+          fill="#f1dab2"
+          stroke={STROKE}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        {/* かまぼこ窓 */}
+        <path d="M11.5 23 V20 Q11.5 17 15 17 Q18 17 18 20 V23 Z" fill="#fffdf5" stroke={STROKE} strokeWidth="1.6" />
+        {/* 後方ダンプ荷台 */}
+        <rect x="22" y="17" width="18" height="13" rx="2" fill="#f1dab2" stroke={STROKE} strokeWidth="2.2" />
+        {/* ウォルナット車輪 */}
+        <circle cx="15" cy="32" r="5" fill="#5a3d2b" stroke={STROKE} strokeWidth="2" />
+        <circle cx="33" cy="32" r="5" fill="#5a3d2b" stroke={STROKE} strokeWidth="2" />
+        <circle cx="15" cy="32" r="1.4" fill="#d9b485" />
+        <circle cx="33" cy="32" r="1.4" fill="#d9b485" />
+      </svg>
+    );
+  }
+
   if (name.includes('森の精霊')) {
     return (
       <svg viewBox="0 0 48 48" className={className} fill="none">

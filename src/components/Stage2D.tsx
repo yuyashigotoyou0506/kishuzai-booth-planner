@@ -547,8 +547,13 @@ export const Stage2D: React.FC<Stage2DProps> = ({
             ))}
 
             {/* 配置アイテム群 */}
-            {items.map((item) => {
+            {(() => {
+              const selectedGroupId =
+                items.find((it) => it.id === selectedId)?.groupId ?? null;
+              return items.map((item) => {
               const isSelected = item.id === selectedId;
+              const isGroupMate =
+                !isSelected && Boolean(selectedGroupId && item.groupId === selectedGroupId);
               const isBottom =
                 !isDetailMode &&
                 (BOTTOM_LAYER_GENRES as readonly string[]).includes(item.genre);
@@ -618,9 +623,11 @@ export const Stage2D: React.FC<Stage2DProps> = ({
                   className={`absolute select-none touch-none cursor-grab active:cursor-grabbing transition-shadow ${
                     isSelected
                       ? 'ring-2 ring-[#d9480f] ring-offset-1 shadow-lg'
-                      : outOfBounds
-                        ? 'ring-2 ring-red-500/80'
-                        : 'hover:ring-1 hover:ring-[#7a4b23]/60'
+                      : isGroupMate
+                        ? 'ring-2 ring-[#46b272] ring-offset-1 shadow-md'
+                        : outOfBounds
+                          ? 'ring-2 ring-red-500/80'
+                          : 'hover:ring-1 hover:ring-[#7a4b23]/60'
                   }`}
                 >
                   {/* 2D平面アイコン */}
@@ -787,7 +794,8 @@ export const Stage2D: React.FC<Stage2DProps> = ({
                   )}
                 </div>
               );
-            })}
+            });
+            })()}
           </div>
         </div>
       </div>

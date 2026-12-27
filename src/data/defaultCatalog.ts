@@ -62,6 +62,13 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
   { id: 'cat-1788940464947', name: 'ボールペン（ウバメガシ）', w: 14, h: 4, z: 6, genre: '雑貨', maker: 'アトリエやどり', material: 'ウバメガシ', color: '#7a523c' },
   { id: 'cat-1788941619906', name: 'パソコン台', w: 60, h: 22, z: 10, genre: '雑貨', maker: 'アトリエやどり', material: 'ヒノキ', color: DEFAULT_WOOD_COLOR },
   { id: 'cat-1788941619907', name: 'POP（A4）', w: 29, h: 15, z: 36, genre: '雑貨', maker: 'アトリエやどり', material: 'ヒノキ', color: '#5c4033' },
+  // 山長商店（無垢杉積み木：封入個数から算出した箱外寸＋手前積み木展示サイズ）
+  { id: 'cat-1789100000001', name: 'つみきゅ（24個）', w: 23, h: 16, z: 23, genre: '雑貨', maker: '山長商店', material: 'スギ', color: '#e8c79e' },
+  { id: 'cat-1789100000002', name: 'つみきゅスリム（48個）', w: 23, h: 16, z: 23, genre: '雑貨', maker: '山長商店', material: 'スギ', color: '#e8c79e' },
+  // かつら木材商店（オルゴール乗り物3種）
+  { id: 'cat-1789100000003', name: 'オルゴールカー', w: 12, h: 11, z: 9, genre: '雑貨', maker: 'かつら木材商店', material: 'ヒノキ', color: '#f1dab2' },
+  { id: 'cat-1789100000004', name: 'オルゴールトレイン', w: 14, h: 11, z: 11, genre: '雑貨', maker: 'かつら木材商店', material: 'ヒノキ', color: '#f1dab2' },
+  { id: 'cat-1789100000005', name: 'オルゴールトラック', w: 14, h: 11, z: 10, genre: '雑貨', maker: 'かつら木材商店', material: 'ヒノキ', color: '#f1dab2' },
 ];
 
 export const DEFAULT_STAGE: StageConfig = {

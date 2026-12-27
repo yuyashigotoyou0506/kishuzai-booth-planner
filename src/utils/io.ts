@@ -14,13 +14,18 @@ export function getSpecial3DModelNote(item: Pick<CatalogItem, 'name' | 'genre' |
   const { name, genre, maker } = item;
 
   // 天板小物（雑貨）の特別3Dモデル
-  if (name === '商品名札') return '特別3Dモデル（L字木製ベース＋斜め透明アクリル）';
+  if (name.includes('商品名札')) return '特別3Dモデル（L字木製ベース＋斜め透明アクリル）';
   if (name === '森ガチャ') return '特別3Dモデル（上部アクリル窓＋立体カプセル＋ハンドル）';
   if (name.includes('ボールペン')) return '特別3Dモデル（透明アクリル台座＋斜め木軸ペン）';
   if (name === 'パソコン台') return '特別3Dモデル（ヒノキ天板＋4段そろばん玉回転体脚）';
   if (name === 'POP（A4）') return '特別3Dモデル（上下木製台座＋真鍮ポール＋斜めアクリル）';
   if (name === '眼鏡スタンド') return '特別3Dモデル（3本木柱＋上下2段極細真鍮ワイヤー）';
   if (name.includes('森の精霊')) return '特別3Dモデル（ドーム台座＋有機的回転体造形）';
+  if (name.includes('つみきゅスリム')) return '特別3Dモデル（ピンクシールクラフト箱立て＋手前スリム積み木展示）';
+  if (name.includes('つみきゅ')) return '特別3Dモデル（水色シールクラフト箱立て＋手前無垢杉積み木展示）';
+  if (name.includes('オルゴールカー')) return '特別3Dモデル（ヒノキ丸み乗用車・丸貫通窓2個＋ウォルナット4輪）';
+  if (name.includes('オルゴールトレイン')) return '特別3Dモデル（ヒノキ蒸気機関車・丸窓＋ウォルナット屋根＆煙突＆4輪）';
+  if (name.includes('オルゴールトラック')) return '特別3Dモデル（ヒノキダンプトラック・アーチ窓＆荷台＋ウォルナット4輪）';
 
   // 大型展示品の特別3Dモデル（実物仕様準拠）
   if (name.includes('県内全社')) return '特別3Dモデル（3段刀掛けJAS構造材角材＋下部パンフレット置き棚）';

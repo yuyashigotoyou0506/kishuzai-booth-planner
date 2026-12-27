@@ -10,7 +10,7 @@ import { addBox, addCylinder, addRodBetween, addRoundedBox } from './furniture';
 export function buildZakkaModel(item: PlacedItem): THREE.Group {
   const { name, w, h: d, z: H, color, material: sp } = item;
 
-  if (name === '商品名札') {
+  if (name.includes('商品名札')) {
     return buildNamePlate(w, d, H, color);
   }
   if (name === '森ガチャ') {
@@ -30,6 +30,21 @@ export function buildZakkaModel(item: PlacedItem): THREE.Group {
   }
   if (name.includes('森の精霊')) {
     return buildForestSpirit(w, d, H, color, sp);
+  }
+  if (name.includes('つみきゅスリム')) {
+    return buildTsumikyu(w, d, H, color, sp, true);
+  }
+  if (name.includes('つみきゅ')) {
+    return buildTsumikyu(w, d, H, color, sp, false);
+  }
+  if (name.includes('オルゴールカー')) {
+    return buildMusicCar(w, d, H, color, sp);
+  }
+  if (name.includes('オルゴールトレイン')) {
+    return buildMusicTrain(w, d, H, color, sp);
+  }
+  if (name.includes('オルゴールトラック')) {
+    return buildMusicTruck(w, d, H, color, sp);
   }
 
   const g = new THREE.Group();
@@ -424,6 +439,425 @@ function buildForestSpirit(w: number, d: number, H: number, color: string, sp: s
   bodyMesh.castShadow = true;
   bodyMesh.receiveShadow = true;
   g.add(bodyMesh);
+
+  return g;
+}
+
+/**
+ * 山長商店『つみきゅ（24個）』『つみきゅスリム（48個）』
+ * 実物HP写真忠実仕様：後ろにクラフト段ボール箱（水色／ピンク正方形シール付き）を立て、手前に無塗装紀州スギ積み木を展示積み
+ */
+function buildTsumikyu(
+  w: number,
+  d: number,
+  H: number,
+  color: string,
+  sp: string,
+  isSlim: boolean
+): THREE.Group {
+  const g = new THREE.Group();
+  const species = sp || 'スギ';
+  const boxCol = '#c49b6e'; // ライトブラウンの無地クラフト段ボール
+  const sealCol = isSlim ? '#e485a3' : '#57b4db'; // スリム＝ローズピンク、通常＝水色シアン
+
+  // 1) 後ろに立てたクラフト段ボール箱（わずかに後傾させて安定自立）
+  const boxW = Math.max(14, w * 0.96);
+  const boxH = Math.max(14, H * 0.96);
+  const boxD = Math.min(4.6, d * 0.3);
+  const boxZ = -d / 2 + boxD / 2 + 0.6;
+
+  const boxGroup = new THREE.Group();
+  boxGroup.position.set(0, boxH / 2, boxZ);
+  boxGroup.rotation.x = -0.06;
+
+  addRoundedBox(boxGroup, boxW, boxH, boxD, 0, 0, 0, boxCol, 'paper', '', 0.25);
+
+  // 箱正面の正方形カラーシール（通常＝上部中央に水色、スリム＝やや左上にピンク）
+  const sealSize = Math.min(boxW, boxH) * 0.36;
+  const sealX = isSlim ? -boxW * 0.16 : 0;
+  const sealY = boxH * 0.18;
+  const sealZ = boxD / 2 + 0.08;
+  addBox(boxGroup, sealSize, sealSize, 0.12, sealX, sealY, sealZ, sealCol, 'paper');
+  // シール内の白丸枠＋黒キューブマーク
+  const whiteCircle = addCylinder(
+    boxGroup,
+    sealSize * 0.27,
+    sealSize * 0.27,
+    0.1,
+    sealX,
+    sealY,
+    sealZ + 0.07,
+    '#ffffff',
+    'paper',
+    '',
+    20
+  );
+  whiteCircle.rotation.x = Math.PI / 2;
+  addBox(boxGroup, sealSize * 0.22, sealSize * 0.22, 0.12, sealX, sealY, sealZ + 0.12, '#3a2d24', 'matte');
+  // 白文字帯アクセント
+  addBox(boxGroup, sealSize * 0.64, sealSize * 0.1, 0.08, sealX, sealY + sealSize * 0.36, sealZ + 0.06, '#ffffff', 'paper');
+  addBox(boxGroup, sealSize * 0.56, sealSize * 0.08, 0.08, sealX, sealY - sealSize * 0.36, sealZ + 0.06, '#ffffff', 'paper');
+
+  g.add(boxGroup);
+
+  // 無塗装紀州スギの自然な赤身〜白太バリエーション
+  const tones = [color || '#e8c79e', '#f0d9b8', '#dfb889', '#e5c195'];
+
+  // 2) 手前の積み木ディスプレイ
+  const frontBaseZ = boxZ + boxD / 2 + (d - boxD) * 0.44;
+  if (!isSlim) {
+    // つみきゅ（24個）：小(3.6×3.6×3.6) と 大(7.2×3.6×3.6) をHP写真のように山型に積む
+    const s = Math.min(3.6, w * 0.16);
+    const l = s * 2;
+    const addBlk = (bw: number, bh: number, bd: number, x: number, yBot: number, z: number, rotY: number, idx: number) => {
+      const m = addRoundedBox(
+        g,
+        bw,
+        bh,
+        bd,
+        x,
+        yBot + bh / 2,
+        z,
+        tones[idx % tones.length],
+        'wood-horizontal',
+        species,
+        0.22
+      );
+      m.rotation.y = rotY;
+    };
+
+    // 下段（左に小立方体、中央に大直方体、右に縦置き大直方体、手前に小）
+    addBlk(s, s, s, -l * 0.92, 0, frontBaseZ - 0.5, 0.08, 0);
+    addBlk(l, s, s, -s * 0.15, 0, frontBaseZ - 0.8, -0.04, 1);
+    addBlk(s, l, s, l * 0.85, 0, frontBaseZ - 0.6, 0.12, 2);
+    addBlk(s, s, s, -s * 0.85, 0, frontBaseZ + s * 0.95, -0.18, 3);
+    addBlk(s, s, s, s * 0.75, 0, frontBaseZ + s * 0.85, 0.22, 0);
+    // 中段（大直方体を横渡し＋隣に小）
+    addBlk(l, s, s, -s * 0.4, s, frontBaseZ - 0.7, 0.03, 2);
+    addBlk(s, s, s, s * 0.95, s, frontBaseZ - 0.5, -0.06, 1);
+    // 上段（てっぺんに小立方体をちょこんと）
+    addBlk(s, s, s, -s * 0.3, s * 2, frontBaseZ - 0.7, 0.15, 3);
+  } else {
+    // つみきゅスリム（48個）：薄板(10.9×3.6×0.9) を左に井桁（橋型）3段、右に斜め立て掛け組
+    const bw = Math.min(10.9, w * 0.48);
+    const bd = Math.min(3.6, d * 0.24);
+    const bt = 0.95;
+
+    // 左組：井桁（橋型）3段積み
+    const lx = -w * 0.21;
+    const lz = frontBaseZ;
+    // 1段目（横2本）
+    addRoundedBox(g, bw * 0.85, bt, bd, lx, bt / 2, lz - bd * 0.65, tones[0], 'wood-horizontal', species, 0.12);
+    addRoundedBox(g, bw * 0.85, bt, bd, lx, bt / 2, lz + bd * 0.65, tones[1], 'wood-horizontal', species, 0.12);
+    // 2段目（縦渡し2本）
+    addRoundedBox(g, bd, bt, bw * 0.82, lx - bw * 0.24, bt * 1.5, lz, tones[2], 'wood', species, 0.12);
+    addRoundedBox(g, bd, bt, bw * 0.82, lx + bw * 0.24, bt * 1.5, lz, tones[3], 'wood', species, 0.12);
+    // 3段目（上に横渡し2本）
+    addRoundedBox(g, bw * 0.85, bt, bd, lx, bt * 2.5, lz - bd * 0.55, tones[1], 'wood-horizontal', species, 0.12);
+    addRoundedBox(g, bw * 0.85, bt, bd, lx, bt * 2.5, lz + bd * 0.55, tones[0], 'wood-horizontal', species, 0.12);
+
+    // 右組：HP写真のように薄板を斜めに重ねて立て掛けたアート積み
+    const rx = w * 0.24;
+    const baseFlat = addRoundedBox(g, bw * 0.76, bt, bd, rx, bt / 2, lz + 0.8, tones[2], 'wood-horizontal', species, 0.12);
+    baseFlat.rotation.y = -0.18;
+    const lean1 = addRoundedBox(g, bw * 0.88, bt, bd, rx - 0.6, bt * 2.8, lz - 0.6, tones[0], 'wood-horizontal', species, 0.12);
+    lean1.rotation.z = 0.58;
+    lean1.rotation.y = 0.12;
+    const lean2 = addRoundedBox(g, bw * 0.88, bt, bd, rx + 0.8, bt * 2.8, lz + 0.2, tones[3], 'wood-horizontal', species, 0.12);
+    lean2.rotation.z = -0.58;
+    lean2.rotation.y = -0.1;
+  }
+
+  return g;
+}
+
+/**
+ * かつら木材商店（IKONIH仕様）共通：アメリカ産ウォルナット濃茶色の厚みある円板型4輪
+ */
+function addIkonihWheels(
+  g: THREE.Group,
+  wheelR: number,
+  wheelT: number,
+  axleHalfX: number,
+  bodyHalfZ: number
+): void {
+  const walnut = '#5a3d2b';
+  [-axleHalfX, axleHalfX].forEach((wx) => {
+    [-bodyHalfZ - wheelT * 0.45, bodyHalfZ + wheelT * 0.45].forEach((wz) => {
+      const wheel = addCylinder(g, wheelR, wheelR, wheelT, wx, wheelR, wz, walnut, 'wood', 'ケヤキ', 24);
+      wheel.rotation.x = Math.PI / 2;
+      // 車軸ピン（木ダボ風）
+      const pin = addCylinder(
+        g,
+        wheelR * 0.24,
+        wheelR * 0.24,
+        wheelT + 0.25,
+        wx,
+        wheelR,
+        wz,
+        '#c49a6c',
+        'wood',
+        'ヒノキ',
+        14
+      );
+      pin.rotation.x = Math.PI / 2;
+    });
+  });
+}
+
+/**
+ * かつら木材商店『オルゴールカー』
+ * 実物仕様（W122×D108×H85mm）：明るいヒノキ白木の丸み乗用車ボディ（左右に丸い貫通窓2つずつ）＋濃茶ウォルナット4輪
+ */
+function buildMusicCar(w: number, d: number, H: number, color: string, sp: string): THREE.Group {
+  const g = new THREE.Group();
+  const bodyCol = color || '#f1dab2';
+  const species = sp || 'ヒノキ';
+  const wheelR = Math.min(2.15, H * 0.24);
+  const wheelT = 1.65;
+  const bodyD = Math.max(4.5, d - wheelT * 2);
+  const baseY = wheelR * 0.72; // 車輪軸より少し下に車体底面
+
+  // 側面プロファイル（角丸シャーシ＋台形キャビン＋丸貫通窓2つ）
+  const hw = w / 2;
+  const topY = H;
+  const hoodY = baseY + (H - baseY) * 0.46;
+  const s = new THREE.Shape();
+  const r = 1.1;
+  s.moveTo(-hw + r, baseY);
+  s.lineTo(hw - r, baseY);
+  s.quadraticCurveTo(hw, baseY, hw, baseY + r);
+  s.lineTo(hw, hoodY - r * 0.7);
+  s.quadraticCurveTo(hw, hoodY, hw - r, hoodY);
+  s.lineTo(hw * 0.62, hoodY);
+  s.lineTo(hw * 0.36, topY - r * 0.6);
+  s.quadraticCurveTo(hw * 0.3, topY, hw * 0.2, topY);
+  s.lineTo(-hw * 0.28, topY);
+  s.quadraticCurveTo(-hw * 0.4, topY, -hw * 0.46, topY - r * 0.6);
+  s.lineTo(-hw * 0.68, hoodY);
+  s.lineTo(-hw + r, hoodY);
+  s.quadraticCurveTo(-hw, hoodY, -hw, hoodY - r * 0.7);
+  s.lineTo(-hw, baseY + r);
+  s.quadraticCurveTo(-hw, baseY, -hw + r, baseY);
+  s.closePath();
+
+  // 指がフィットする2つの円形貫通窓
+  const winR = Math.min(1.25, (topY - hoodY) * 0.31);
+  const winY = (hoodY + topY) * 0.5;
+  [-hw * 0.24, hw * 0.18].forEach((wx) => {
+    const hole = new THREE.Path();
+    hole.absarc(wx, winY, winR, 0, Math.PI * 2, true);
+    s.holes.push(hole);
+  });
+
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: bodyD,
+    bevelEnabled: true,
+    bevelSize: 0.45,
+    bevelThickness: 0.45,
+    bevelSegments: 3,
+    curveSegments: 16,
+  });
+  geo.translate(0, 0, -bodyD / 2);
+  const body = new THREE.Mesh(geo, getMaterial(bodyCol, 'wood-horizontal', species));
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // 屋根天面中央の丸焼き印アクセント
+  addCylinder(g, 1.1, 1.1, 0.08, -hw * 0.04, topY + 0.45, 0, '#8d643e', 'wood', 'ケヤキ', 16);
+
+  // ウォルナット4輪
+  addIkonihWheels(g, wheelR, wheelT, hw * 0.54, bodyD / 2 + 0.2);
+
+  return g;
+}
+
+/**
+ * かつら木材商店『オルゴールトレイン』
+ * 実物仕様（W135×D108×H107mm）：ヒノキ白木の蒸気機関車（前方斜めスロープ＋半円柱ボイラー＋円形貫通窓付き運転室）＋ウォルナット濃茶色の張り出し屋根・煙突・4輪
+ */
+function buildMusicTrain(w: number, d: number, H: number, color: string, sp: string): THREE.Group {
+  const g = new THREE.Group();
+  const bodyCol = color || '#f1dab2';
+  const walnut = '#5a3d2b';
+  const species = sp || 'ヒノキ';
+  const wheelR = Math.min(2.3, H * 0.22);
+  const wheelT = 1.65;
+  const bodyD = Math.max(4.5, d - wheelT * 2);
+  const baseY = wheelR * 0.72;
+  const hw = w / 2;
+
+  // 1) シャーシ＋前方斜めスカート（左 -X が機関車前方、右 +X が後方運転室）
+  const deckH = Math.max(1.8, (H - baseY) * 0.24);
+  const sBase = new THREE.Shape();
+  sBase.moveTo(-hw, baseY);
+  sBase.lineTo(hw, baseY);
+  sBase.lineTo(hw, baseY + deckH);
+  sBase.lineTo(-hw + 1.4, baseY + deckH);
+  sBase.lineTo(-hw, baseY + 0.6);
+  sBase.closePath();
+
+  const baseGeo = new THREE.ExtrudeGeometry(sBase, {
+    depth: bodyD,
+    bevelEnabled: true,
+    bevelSize: 0.3,
+    bevelThickness: 0.3,
+    bevelSegments: 2,
+  });
+  baseGeo.translate(0, 0, -bodyD / 2);
+  const baseMesh = new THREE.Mesh(baseGeo, getMaterial(bodyCol, 'wood-horizontal', species));
+  baseMesh.castShadow = true;
+  baseMesh.receiveShadow = true;
+  g.add(baseMesh);
+
+  // 2) かまぼこ型（半円柱）ボイラー（前方側）
+  const boilerLen = w * 0.52;
+  const boilerR = Math.min(bodyD * 0.48, (H - baseY - deckH) * 0.56);
+  const boilerGeo = new THREE.CylinderGeometry(boilerR, boilerR, boilerLen, 24);
+  boilerGeo.rotateZ(Math.PI / 2);
+  const boiler = new THREE.Mesh(boilerGeo, getMaterial(bodyCol, 'wood-horizontal', species));
+  boiler.position.set(-hw + 1.4 + boilerLen / 2, baseY + deckH + boilerR * 0.48, 0);
+  boiler.castShadow = true;
+  boiler.receiveShadow = true;
+  g.add(boiler);
+
+  // 3) 後方の四角い運転室（円形貫通窓1つ付き）
+  const cabW = w * 0.4;
+  const cabTopY = H - 1.2;
+  const cabLeft = hw - cabW;
+  const sCab = new THREE.Shape();
+  sCab.moveTo(cabLeft, baseY + deckH - 0.3);
+  sCab.lineTo(hw, baseY + deckH - 0.3);
+  sCab.lineTo(hw, cabTopY);
+  sCab.lineTo(cabLeft, cabTopY);
+  sCab.closePath();
+
+  const winR = Math.min(1.55, cabW * 0.28);
+  const winHole = new THREE.Path();
+  winHole.absarc(cabLeft + cabW * 0.5, (baseY + deckH + cabTopY) * 0.52, winR, 0, Math.PI * 2, true);
+  sCab.holes.push(winHole);
+
+  const cabGeo = new THREE.ExtrudeGeometry(sCab, {
+    depth: bodyD,
+    bevelEnabled: true,
+    bevelSize: 0.32,
+    bevelThickness: 0.32,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  cabGeo.translate(0, 0, -bodyD / 2);
+  const cabMesh = new THREE.Mesh(cabGeo, getMaterial(bodyCol, 'wood', species));
+  cabMesh.castShadow = true;
+  cabMesh.receiveShadow = true;
+  g.add(cabMesh);
+
+  // 4) ウォルナット濃茶色の張り出し平屋根板
+  addRoundedBox(g, cabW + 1.6, 1.3, bodyD + 1.4, cabLeft + cabW / 2, H - 0.65, 0, walnut, 'wood-horizontal', 'ケヤキ', 0.25);
+
+  // 5) ウォルナット濃茶色の円柱形煙突（ボイラー上面中央＋頂部くぼみ）
+  const chimR = Math.min(1.45, boilerR * 0.44);
+  const chimH = Math.max(2.4, H - (baseY + deckH + boilerR * 1.35));
+  const chimX = -hw + 1.4 + boilerLen * 0.35;
+  const chimBaseY = baseY + deckH + boilerR * 1.15;
+  addCylinder(g, chimR * 1.05, chimR * 0.9, chimH, chimX, chimBaseY + chimH / 2, 0, walnut, 'wood', 'ケヤキ', 20);
+  addCylinder(g, chimR * 0.55, chimR * 0.55, 0.2, chimX, chimBaseY + chimH + 0.02, 0, '#2e1d12', 'matte', '', 14);
+
+  // 6) ウォルナット大径4輪
+  addIkonihWheels(g, wheelR, wheelT, hw * 0.56, bodyD / 2 + 0.2);
+
+  return g;
+}
+
+/**
+ * かつら木材商店『オルゴールトラック』
+ * 実物仕様（W142.5×D108×H96.5mm）：明るいヒノキ白木の丸み運転席（かまぼこ型貫通窓）＋開いた箱型ダンプ荷台＋濃茶ウォルナット4輪
+ */
+function buildMusicTruck(w: number, d: number, H: number, color: string, sp: string): THREE.Group {
+  const g = new THREE.Group();
+  const bodyCol = color || '#f1dab2';
+  const species = sp || 'ヒノキ';
+  const wheelR = Math.min(2.2, H * 0.23);
+  const wheelT = 1.65;
+  const bodyD = Math.max(4.5, d - wheelT * 2);
+  const baseY = wheelR * 0.72;
+  const hw = w / 2;
+
+  // 1) シャーシ（前後を通す平らな土台）
+  const chassisH = 1.7;
+  addRoundedBox(g, w, chassisH, bodyD, 0, baseY + chassisH / 2, 0, bodyCol, 'wood-horizontal', species, 0.3);
+
+  // 2) 前方（左 -X）の丸み運転席キャブ＋かまぼこ（アーチ）型貫通窓
+  const cabW = w * 0.38;
+  const cabRight = -hw + cabW;
+  const cabBotY = baseY + chassisH - 0.3;
+  const cabTopY = H;
+  const sCab = new THREE.Shape();
+  sCab.moveTo(-hw, cabBotY);
+  sCab.lineTo(cabRight, cabBotY);
+  sCab.lineTo(cabRight, cabTopY - 0.6);
+  sCab.quadraticCurveTo(cabRight, cabTopY, cabRight - 0.8, cabTopY);
+  sCab.lineTo(-hw + cabW * 0.42, cabTopY);
+  // 運転席前面〜屋根の滑らかなRカーブ
+  sCab.quadraticCurveTo(-hw + 0.3, cabTopY - 0.4, -hw, cabBotY + (cabTopY - cabBotY) * 0.42);
+  sCab.closePath();
+
+  // かまぼこ（底辺が平らで上が丸いアーチ）型貫通窓
+  const winW = cabW * 0.5;
+  const winH = (cabTopY - cabBotY) * 0.44;
+  const wx0 = -hw + cabW * 0.28;
+  const wy0 = cabBotY + (cabTopY - cabBotY) * 0.28;
+  const winHole = new THREE.Path();
+  winHole.moveTo(wx0, wy0);
+  winHole.lineTo(wx0 + winW, wy0);
+  winHole.lineTo(wx0 + winW, wy0 + winH * 0.55);
+  winHole.quadraticCurveTo(wx0 + winW, wy0 + winH, wx0 + winW * 0.5, wy0 + winH);
+  winHole.quadraticCurveTo(wx0, wy0 + winH, wx0, wy0 + winH * 0.55);
+  winHole.closePath();
+  sCab.holes.push(winHole);
+
+  const cabGeo = new THREE.ExtrudeGeometry(sCab, {
+    depth: bodyD,
+    bevelEnabled: true,
+    bevelSize: 0.38,
+    bevelThickness: 0.38,
+    bevelSegments: 3,
+    curveSegments: 16,
+  });
+  cabGeo.translate(0, 0, -bodyD / 2);
+  const cabMesh = new THREE.Mesh(cabGeo, getMaterial(bodyCol, 'wood-horizontal', species));
+  cabMesh.castShadow = true;
+  cabMesh.receiveShadow = true;
+  g.add(cabMesh);
+
+  // 3) 後方（右 +X）の上側が開いた深い箱型ダンプ荷台（支点ダボ＋側面木マーク焼印）
+  const bedW = w * 0.56;
+  const bedH = Math.max(3.6, (H - baseY - chassisH) * 0.78);
+  const bedT = 0.85;
+  const bedX = hw - bedW / 2 - 0.2;
+  const bedBotY = baseY + chassisH + 0.2;
+
+  const bedGroup = new THREE.Group();
+  bedGroup.position.set(bedX, bedBotY, 0);
+  // 荷台底板
+  addRoundedBox(bedGroup, bedW, bedT, bodyD, 0, bedT / 2, 0, bodyCol, 'wood-horizontal', species, 0.2);
+  // 荷台前板・後板（ダンプのテールゲート）
+  addRoundedBox(bedGroup, bedT, bedH, bodyD, -bedW / 2 + bedT / 2, bedH / 2, 0, bodyCol, 'wood', species, 0.2);
+  addRoundedBox(bedGroup, bedT, bedH * 0.82, bodyD, bedW / 2 - bedT / 2, bedH * 0.41, 0, bodyCol, 'wood', species, 0.2);
+  // 荷台左右側板＋IKONIH木マーク焼印アクセント
+  [-bodyD / 2 + bedT / 2, bodyD / 2 - bedT / 2].forEach((sz) => {
+    addRoundedBox(bedGroup, bedW, bedH, bedT, 0, bedH / 2, sz, bodyCol, 'wood-horizontal', species, 0.2);
+    const sign = sz > 0 ? 1 : -1;
+    addBox(bedGroup, 1.4, 2.0, 0.08, 0, bedH * 0.55, sz + sign * (bedT / 2 + 0.04), '#8d643e', 'wood', 'ケヤキ');
+  });
+  g.add(bedGroup);
+
+  // 後端ダンプ可動支点の木ダボアクセント
+  const pivot = addCylinder(g, 0.45, 0.45, bodyD + 0.5, hw - 1.1, baseY + chassisH * 0.65, 0, '#9e754d', 'wood', 'ケヤキ', 12);
+  pivot.rotation.x = Math.PI / 2;
+
+  // 4) ウォルナット4輪
+  addIkonihWheels(g, wheelR, wheelT, hw * 0.58, bodyD / 2 + 0.2);
 
   return g;
 }

@@ -52,6 +52,8 @@ export interface PlacedItem {
   shelfLevel?: number;
   /** 壁掛けパネル等の「地面から上端までの高さ」(cm) */
   topElevation?: number;
+  /** 元の商品と自動配置された商品名札などを連動移動させるグループID */
+  groupId?: string;
   /** 天板・カウンター・棚の各段上に配置した小物・展示品（詳細レイアウト） */
   children?: PlacedItem[];
 }

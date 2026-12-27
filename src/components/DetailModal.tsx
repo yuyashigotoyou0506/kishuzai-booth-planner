@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Box, Check, Columns2, Layers, Leaf, Search, X } from 'lucide-react';
+import { Box, Check, Columns2, Layers, Leaf, Link2, Search, Unlink2, X } from 'lucide-react';
 import { CatalogItem, PlacedItem, ViewMode } from '../types/layout';
 import { computeStageGeometry } from '../utils/geometry';
 import { getShelfTiers } from '../three/models/furniture';
@@ -37,6 +37,8 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   const [viewMode, setViewMode] = useState<ViewMode>('split');
   const [catalogTab, setCatalogTab] = useState<'zakka' | 'all'>('zakka');
   const [searchQuery, setSearchQuery] = useState('');
+  /** 小物配置時に「商品名札」を自動セット＆グループ連結する */
+  const [autoNamePlate, setAutoNamePlate] = useState(true);
 
   // 3Dプレビュー用のライブ合成親アイテム（段数変更も即時反映）
   const previewParent: PlacedItem = useMemo(
@@ -111,6 +113,47 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   };
 
   const addItemToSurface = (cat: CatalogItem) => {
+    const shouldAttachPlate =
+      autoNamePlate &&
+      !cat.name.includes('商品名札') &&
+      !cat.name.includes('POP');
+
+    const groupId = shouldAttachPlate
+      ? `grp-${Date.now()}-${Math.floor(Math.random() * 1000)}`
+      : undefined;
+
+    const plateTemplate = zakkaCatalog.find((z) => z.name.includes('商品名札')) ?? {
+      id: 'cat-1788857259856',
+      name: '商品名札',
+      w: 10,
+      h: 4,
+      z: 8,
+      genre: '雑貨',
+      maker: 'アトリエやどり',
+      material: 'ヒノキ',
+      color: '#5c4033',
+    };
+
+    // 基本は中央配置（名札付きで手前スペースが狭い場合は奥へ詰めて収める）
+    let itemX = Math.max(0, Math.round((stageW / 2 - cat.w / 2) / 2) * 2);
+    let itemY = Math.max(0, Math.round((stageD / 2 - cat.h / 2) / 2) * 2);
+    let plateX = itemX + Math.round((cat.w - plateTemplate.w) / 2);
+    let plateY = itemY + cat.h + 1;
+
+    if (shouldAttachPlate) {
+      if (cat.h + 1 + plateTemplate.h <= stageD) {
+        // 手前に名札を置ける奥行きがある場合は、商品＋名札セット全体が奥行中央に収まるよう調整
+        const totalD = cat.h + 1 + plateTemplate.h;
+        itemY = Math.max(0, Math.round((stageD - totalD) / 2));
+        plateY = itemY + cat.h + 1;
+        plateX = Math.max(0, Math.min(stageW - plateTemplate.w, Math.round(itemX + (cat.w - plateTemplate.w) / 2)));
+      } else {
+        // 奥行きがギリギリ収まらない場合は商品の右横（手前寄り）に自動配置
+        plateX = Math.min(Math.max(0, stageW - plateTemplate.w), itemX + cat.w + 1);
+        plateY = Math.max(0, Math.min(stageD - plateTemplate.h, itemY + cat.h - plateTemplate.h));
+      }
+    }
+
     const newChild: PlacedItem = {
       id: `zakka-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       catalogId: cat.id,
@@ -118,8 +161,8 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       w: cat.w,
       h: cat.h,
       z: cat.z,
-      x: Math.max(0, Math.round((stageW / 2 - cat.w / 2) / 2) * 2),
-      y: Math.max(0, Math.round((stageD / 2 - cat.h / 2) / 2) * 2),
+      x: itemX,
+      y: itemY,
       angle: 0,
       genre: cat.genre,
       maker: cat.maker,
@@ -128,13 +171,51 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       textColor: '#222222',
       labelState: 'name_only',
       ...(isShelf ? { shelfLevel: safeActiveLevel } : {}),
+      ...(groupId ? { groupId } : {}),
     };
-    setChildren((prev) => [...prev, newChild]);
+
+    const nextItems: PlacedItem[] = [newChild];
+    if (shouldAttachPlate && groupId) {
+      const namePlate: PlacedItem = {
+        id: `zakka-plate-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        catalogId: plateTemplate.id,
+        name: plateTemplate.name,
+        w: plateTemplate.w,
+        h: plateTemplate.h,
+        z: plateTemplate.z,
+        x: plateX,
+        y: plateY,
+        angle: 0,
+        genre: plateTemplate.genre,
+        maker: plateTemplate.maker,
+        material: plateTemplate.material,
+        color: plateTemplate.color,
+        textColor: '#ffffff',
+        labelState: 'name_only',
+        ...(isShelf ? { shelfLevel: safeActiveLevel } : {}),
+        groupId,
+      };
+      nextItems.push(namePlate);
+    }
+
+    setChildren((prev) => [...prev, ...nextItems]);
     setSelectedId(newChild.id);
   };
 
+  // グループ連結されている場合は、元の商品と商品名札を一緒に平行移動
   const moveChild = (id: string, x: number, y: number) => {
-    setChildren((prev) => prev.map((c) => (c.id === id ? { ...c, x, y } : c)));
+    setChildren((prev) => {
+      const target = prev.find((c) => c.id === id);
+      if (!target) return prev;
+      const dx = x - target.x;
+      const dy = y - target.y;
+      if (target.groupId) {
+        return prev.map((c) =>
+          c.groupId === target.groupId ? { ...c, x: c.x + dx, y: c.y + dy } : c
+        );
+      }
+      return prev.map((c) => (c.id === id ? { ...c, x, y } : c));
+    });
   };
 
   const rotateChild = (id: string, delta: number) => {
@@ -143,9 +224,25 @@ export const DetailModal: React.FC<DetailModalProps> = ({
     );
   };
 
+  // 複製時はグループごと新groupIdでペア複製
   const duplicateChild = (id: string) => {
     const target = children.find((c) => c.id === id);
     if (!target) return;
+    if (target.groupId) {
+      const members = children.filter((c) => c.groupId === target.groupId);
+      const newGroupId = `grp-dup-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const copies = members.map((m, idx) => ({
+        ...m,
+        id: `zakka-dup-${Date.now()}-${idx}`,
+        x: m.x + 6,
+        y: m.y + 6,
+        groupId: newGroupId,
+      }));
+      const mainCopy = copies.find((c) => c.name === target.name) ?? copies[0];
+      setChildren((prev) => [...prev, ...copies]);
+      setSelectedId(mainCopy.id);
+      return;
+    }
     const copy: PlacedItem = {
       ...target,
       id: `zakka-dup-${Date.now()}`,
@@ -156,9 +253,22 @@ export const DetailModal: React.FC<DetailModalProps> = ({
     setSelectedId(copy.id);
   };
 
+  // 削除時はグループ連結中のペアも一緒に削除
   const deleteChild = (id: string) => {
-    setChildren((prev) => prev.filter((c) => c.id !== id));
+    const target = children.find((c) => c.id === id);
+    if (target?.groupId) {
+      setChildren((prev) => prev.filter((c) => c.groupId !== target.groupId));
+    } else {
+      setChildren((prev) => prev.filter((c) => c.id !== id));
+    }
     if (selectedId === id) setSelectedId(null);
+  };
+
+  // グループ連結を解除して個別移動・個別削除できるようにする
+  const ungroupChild = (groupId: string) => {
+    setChildren((prev) =>
+      prev.map((c) => (c.groupId === groupId ? { ...c, groupId: undefined } : c))
+    );
   };
 
   const cycleLabel = (id: string) => {
@@ -347,6 +457,20 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               </button>
             </div>
 
+            {/* 商品名札の自動セット配置トグル */}
+            <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl bg-[#fffdf5] border-2 border-[#e2d5b8] cursor-pointer select-none">
+              <span className="text-[11px] font-extrabold text-[#4a3728] flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-[#46b272] shrink-0" />
+                商品名札を自動配置
+              </span>
+              <input
+                type="checkbox"
+                checked={autoNamePlate}
+                onChange={(e) => setAutoNamePlate(e.target.checked)}
+                className="w-4 h-4 accent-[#46b272] cursor-pointer"
+              />
+            </label>
+
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#8a7763] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
@@ -473,7 +597,15 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                   value={Math.max(0, Math.min(shelfTiers.length - 1, selectedChild.shelfLevel ?? 0))}
                   onChange={(e) => {
                     const nextLv = parseInt(e.target.value, 10);
-                    updateChild(selectedChild.id, { shelfLevel: nextLv });
+                    if (selectedChild.groupId) {
+                      setChildren((prev) =>
+                        prev.map((c) =>
+                          c.groupId === selectedChild.groupId ? { ...c, shelfLevel: nextLv } : c
+                        )
+                      );
+                    } else {
+                      updateChild(selectedChild.id, { shelfLevel: nextLv });
+                    }
                     setActiveLevel(nextLv);
                   }}
                   className="px-2 py-1 text-xs font-extrabold bg-[#f9f5e6] border-2 border-[#e2d5b8] rounded-xl text-[#4a3728] cursor-pointer"
@@ -484,6 +616,23 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                     </option>
                   ))}
                 </select>
+              </div>
+            )}
+            {selectedChild.groupId && (
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e3f5e9] text-[#287c4b] text-[10.5px] font-extrabold">
+                  <Link2 className="w-3 h-3" />
+                  名札とグループ連動中
+                </span>
+                <button
+                  type="button"
+                  onClick={() => ungroupChild(selectedChild.groupId!)}
+                  className="ac-btn px-2 py-0.5 rounded-full bg-[#f5eed8] hover:bg-[#eadcb8] text-[#6e563f] text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer"
+                  title="名札と切り離して個別に移動・削除できるようにします"
+                >
+                  <Unlink2 className="w-3 h-3" />
+                  解除
+                </button>
               </div>
             )}
             <div className="flex items-center gap-1.5">
