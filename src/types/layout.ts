@@ -46,7 +46,13 @@ export interface PlacedItem {
   color: string;
   textColor: string;
   labelState: LabelState;
-  /** 天板・カウンター上に配置した小物（詳細レイアウト） */
+  /** 棚ジャンルの段数（例: 2〜6段） */
+  shelfLevels?: number;
+  /** 棚の子アイテムが配置されている段インデックス（0=1段目/最下段, 1=2段目...） */
+  shelfLevel?: number;
+  /** 壁掛けパネル等の「地面から上端までの高さ」(cm) */
+  topElevation?: number;
+  /** 天板・カウンター・棚の各段上に配置した小物・展示品（詳細レイアウト） */
   children?: PlacedItem[];
 }
 

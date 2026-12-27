@@ -399,8 +399,11 @@ export function computeItemBaseHeights(items: PlacedItem[]): Map<string, number>
     const isVisitor = (VISITOR_GENRES as readonly string[]).includes(item.genre);
 
     let baseZ = 0;
+    const isWallPanel =
+      item.genre === 'パネル' &&
+      (item.name.includes('壁掛け') || item.name.includes('A1') || item.topElevation !== undefined);
 
-    if (!isFloorOrObs && !isVisitor) {
+    if (!isFloorOrObs && !isVisitor && !isWallPanel) {
       for (const p of placed) {
         if (
           !(
@@ -421,9 +424,10 @@ export function computeItemBaseHeights(items: PlacedItem[]): Map<string, number>
 
     result.set(item.id, baseZ);
 
-    // 床材・マットも上に乗れる土台として扱う（ラグ・床材は薄いので自然に上に乗る）
+    // 床材・マットも上に乗れる土台として扱う（壁掛けパネルは土台にしない）
     const canBeBase =
       !isVisitor &&
+      !isWallPanel &&
       item.genre !== '区画' &&
       !(OBSTACLE_GENRES as readonly string[]).includes(item.genre);
     if (canBeBase) {

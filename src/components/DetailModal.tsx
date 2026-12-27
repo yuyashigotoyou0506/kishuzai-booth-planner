@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Box, Check, Columns2, Layers, Leaf, X } from 'lucide-react';
+import { Box, Check, Columns2, Layers, Leaf, Search, X } from 'lucide-react';
 import { CatalogItem, PlacedItem, ViewMode } from '../types/layout';
 import { computeStageGeometry } from '../utils/geometry';
+import { getShelfTiers } from '../three/models/furniture';
 import { Stage2D } from './Stage2D';
 import { Viewport3D } from './Viewport3D';
 import { ItemIllustration } from './CatalogIllustrations';
@@ -9,38 +10,107 @@ import { ItemIllustration } from './CatalogIllustrations';
 interface DetailModalProps {
   parentItem: PlacedItem;
   zakkaCatalog: CatalogItem[];
-  onSave: (children: PlacedItem[]) => void;
+  allCatalog?: CatalogItem[];
+  onSave: (children: PlacedItem[], shelfLevels?: number) => void;
   onClose: () => void;
 }
 
 export const DetailModal: React.FC<DetailModalProps> = ({
   parentItem,
   zakkaCatalog,
+  allCatalog = [],
   onSave,
   onClose,
 }) => {
+  const isShelf = parentItem.genre === '棚';
+  const isLadder =
+    parentItem.name.includes('ハシゴシェルフ') || parentItem.name.includes('はしごシェルフ');
+  const [shelfLevels, setShelfLevels] = useState<number>(
+    parentItem.shelfLevels ?? (isLadder ? 3 : 4)
+  );
+  const [activeLevel, setActiveLevel] = useState<number>(0);
+
   const [children, setChildren] = useState<PlacedItem[]>(() =>
     JSON.parse(JSON.stringify(parentItem.children || []))
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('split');
+  const [catalogTab, setCatalogTab] = useState<'zakka' | 'all'>('zakka');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // 3Dプレビュー用のライブ合成親アイテム（段数変更も即時反映）
+  const previewParent: PlacedItem = useMemo(
+    () => ({
+      ...parentItem,
+      shelfLevels: isShelf ? shelfLevels : parentItem.shelfLevels,
+      children,
+    }),
+    [parentItem, isShelf, shelfLevels, children]
+  );
+
+  // 棚の各段情報（高さ・寸法）
+  const shelfTiers = useMemo(
+    () => (isShelf ? getShelfTiers(previewParent) : []),
+    [isShelf, previewParent]
+  );
+
+  const safeActiveLevel = isShelf
+    ? Math.max(0, Math.min(shelfTiers.length - 1, activeLevel))
+    : 0;
+  const activeTier = isShelf ? shelfTiers[safeActiveLevel] : null;
+
+  const stageW = activeTier ? activeTier.width : parentItem.w;
+  const stageD = activeTier ? activeTier.depth : parentItem.h;
 
   const detailStageConfig = useMemo(
-    () => ({ shape: 'rect' as const, edges: [parentItem.w, parentItem.h, parentItem.w, parentItem.h] }),
-    [parentItem.w, parentItem.h]
+    () => ({ shape: 'rect' as const, edges: [stageW, stageD, stageW, stageD] }),
+    [stageW, stageD]
   );
   const detailStageGeom = useMemo(
     () => computeStageGeometry(detailStageConfig),
     [detailStageConfig]
   );
 
-  // 3Dプレビュー用のライブ合成親アイテム
-  const previewParent: PlacedItem = useMemo(
-    () => ({ ...parentItem, children }),
-    [parentItem, children]
-  );
+  // 2D画面に表示する子アイテム（棚の場合は選択中の段のみ）
+  const visibleChildren = useMemo(() => {
+    if (!isShelf) return children;
+    return children.filter((c) => {
+      const lv = Math.max(0, Math.min(shelfTiers.length - 1, c.shelfLevel ?? 0));
+      return lv === safeActiveLevel;
+    });
+  }, [children, isShelf, shelfTiers.length, safeActiveLevel]);
 
-  const addZakka = (cat: CatalogItem) => {
+  // 左カタログに表示する候補（小物・雑貨 または 全展示品）
+  const displayedCatalog = useMemo(() => {
+    const base =
+      catalogTab === 'zakka'
+        ? zakkaCatalog
+        : allCatalog.filter((c) => c.genre !== '棚' && c.genre !== '床材' && c.genre !== 'ラグ');
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.genre.toLowerCase().includes(q) ||
+        c.maker.toLowerCase().includes(q)
+    );
+  }, [catalogTab, zakkaCatalog, allCatalog, searchQuery]);
+
+  const handleChangeShelfLevels = (nextLevels: number) => {
+    setShelfLevels(nextLevels);
+    // 減った段に乗っていたアイテムは最上段に安全収容
+    setChildren((prev) =>
+      prev.map((c) => {
+        const lv = c.shelfLevel ?? 0;
+        return lv >= nextLevels ? { ...c, shelfLevel: nextLevels - 1 } : c;
+      })
+    );
+    if (activeLevel >= nextLevels) {
+      setActiveLevel(nextLevels - 1);
+    }
+  };
+
+  const addItemToSurface = (cat: CatalogItem) => {
     const newChild: PlacedItem = {
       id: `zakka-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       catalogId: cat.id,
@@ -48,8 +118,8 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       w: cat.w,
       h: cat.h,
       z: cat.z,
-      x: Math.max(0, Math.round((parentItem.w / 2 - cat.w / 2) / 2) * 2),
-      y: Math.max(0, Math.round((parentItem.h / 2 - cat.h / 2) / 2) * 2),
+      x: Math.max(0, Math.round((stageW / 2 - cat.w / 2) / 2) * 2),
+      y: Math.max(0, Math.round((stageD / 2 - cat.h / 2) / 2) * 2),
       angle: 0,
       genre: cat.genre,
       maker: cat.maker,
@@ -57,6 +127,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       color: cat.color,
       textColor: '#222222',
       labelState: 'name_only',
+      ...(isShelf ? { shelfLevel: safeActiveLevel } : {}),
     };
     setChildren((prev) => [...prev, newChild]);
     setSelectedId(newChild.id);
@@ -110,25 +181,29 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   };
 
   const selectedChild = useMemo(
-    () => children.find((c) => c.id === selectedId) ?? null,
-    [children, selectedId]
+    () => visibleChildren.find((c) => c.id === selectedId) ?? null,
+    [visibleChildren, selectedId]
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#3a2d20]/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-      <div className="animate-ac-pop bg-[#fffdf5] rounded-3xl shadow-2xl w-[94vw] h-[88vh] max-w-[1380px] flex flex-col overflow-hidden border-[3px] border-[#e2d5b8]">
+    <div className="fixed inset-0 z-50 bg-[#3a2d20]/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print">
+      <div className="animate-ac-pop bg-[#fffdf5] rounded-3xl shadow-2xl w-[96vw] h-[90vh] max-w-[1400px] flex flex-col overflow-hidden border-[3px] border-[#e2d5b8]">
         {/* モーダルヘッダー */}
-        <div className="px-5 py-3 bg-[#fffdf5] border-b-2 border-[#e9dec6] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3 bg-[#fffdf5] border-b-2 border-[#e9dec6] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-2xl bg-[#46b272] border-b-[3px] border-[#2e8953] flex items-center justify-center shrink-0">
               <Leaf className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-[#4a3728] truncate">
-                天板 詳細レイアウト — {parentItem.name}
+                {isShelf ? '棚の各段レイアウト' : '天板 詳細レイアウト'} — {parentItem.name}
               </h2>
               <p className="text-[11px] font-bold text-[#7c6855] tabular-nums">
-                天板サイズ: W{parentItem.w} × D{parentItem.h} cm ／ 配置中の小物: {children.length}点
+                サイズ: W{stageW} × D{stageD} cm
+                {isShelf && activeTier
+                  ? ` ／ 全${shelfLevels}段（選択中: ${activeTier.label}・棚面高さ ${Math.round(activeTier.surfaceY)}cm）`
+                  : ''}
+                {' ／ '}配置合計: {children.length}点
               </p>
             </div>
           </div>
@@ -160,7 +235,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
 
             <button
               type="button"
-              onClick={() => onSave(children)}
+              onClick={() => onSave(children, isShelf ? shelfLevels : undefined)}
               className="ac-btn ac-btn-leaf px-4 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1 cursor-pointer"
             >
               <Check className="w-4 h-4" />
@@ -177,18 +252,120 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           </div>
         </div>
 
+        {/* 棚専用：段切替タブバー＆段数変更 */}
+        {isShelf && (
+          <div className="px-4 py-2 bg-[#f9f5e6] border-b-2 border-[#e9dec6] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] font-extrabold text-[#6e5a47] mr-1">
+                編集する段:
+              </span>
+              {shelfTiers.map((tier) => {
+                const countInTier = children.filter(
+                  (c) => Math.max(0, Math.min(shelfTiers.length - 1, c.shelfLevel ?? 0)) === tier.level
+                ).length;
+                const active = tier.level === safeActiveLevel;
+                return (
+                  <button
+                    key={tier.level}
+                    type="button"
+                    onClick={() => {
+                      setActiveLevel(tier.level);
+                      setSelectedId(null);
+                    }}
+                    className={`ac-btn px-3 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer border-2 transition ${
+                      active
+                        ? 'bg-[#46b272] text-white border-[#2e8953] shadow-sm'
+                        : 'bg-[#fffdf5] text-[#4a3728] border-[#e2d5b8] hover:bg-[#f3ecd8]'
+                    }`}
+                  >
+                    <span>{tier.label}</span>
+                    <span
+                      className={`text-[10px] tabular-nums px-1.5 py-0.2 rounded-full ${
+                        active
+                          ? 'bg-white/25 text-white'
+                          : countInTier > 0
+                            ? 'bg-[#e3f5e9] text-[#287c4b]'
+                            : 'bg-[#f3ecd8] text-[#8a7763]'
+                      }`}
+                    >
+                      {countInTier}点
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-extrabold text-[#7c6855]">段数:</span>
+              <div className="flex items-center gap-1">
+                {[2, 3, 4, 5, 6].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => handleChangeShelfLevels(n)}
+                    className={`ac-btn px-2 py-0.5 rounded-lg text-[11px] font-extrabold cursor-pointer border ${
+                      shelfLevels === n
+                        ? 'bg-[#be7b3c] text-white border-[#985e27]'
+                        : 'bg-[#fffdf5] text-[#6e5a47] border-[#dfd1b2] hover:bg-[#efe6ce]'
+                    }`}
+                  >
+                    {n}段
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 本体 */}
         <div className="flex-1 flex min-h-0">
-          {/* 左：小物（雑貨）一覧 */}
+          {/* 左：配置する小物／展示品カタログ */}
           <div className="w-[268px] border-r-2 border-[#e9dec6] bg-[#f9f5e6] p-3 overflow-y-auto shrink-0 space-y-2.5">
-            <div className="text-xs font-extrabold text-[#2e8953]">
-              小物（雑貨）カタログ
+            {/* 棚・天板用カタログ切替タブ */}
+            <div className="grid grid-cols-2 gap-1 bg-[#ede4cc] p-1 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setCatalogTab('zakka')}
+                className={`py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer transition ${
+                  catalogTab === 'zakka'
+                    ? 'bg-[#fffdf5] text-[#287c4b] shadow-sm'
+                    : 'text-[#6e5a47] hover:text-[#4a3728]'
+                }`}
+              >
+                小物・雑貨
+              </button>
+              <button
+                type="button"
+                onClick={() => setCatalogTab('all')}
+                className={`py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer transition ${
+                  catalogTab === 'all'
+                    ? 'bg-[#fffdf5] text-[#287c4b] shadow-sm'
+                    : 'text-[#6e5a47] hover:text-[#4a3728]'
+                }`}
+              >
+                全展示品
+              </button>
             </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#8a7763] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="商品名・ジャンルで検索..."
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs font-bold bg-[#fffdf5] border-2 border-[#e2d5b8] rounded-xl focus:outline-none focus:border-[#46b272]"
+              />
+            </div>
+
             <p className="text-[11px] font-medium text-[#7c6855] leading-snug">
-              タップして天板へ配置。右の3D画面ですぐに立体確認できます。
+              {isShelf && activeTier
+                ? `タップで「${activeTier.label}」へ配置。右の3Dで全段の立体配置を確認できます。`
+                : 'タップして天板へ配置。右の3D画面ですぐに立体確認できます。'}
             </p>
+
             <div className="space-y-2">
-              {zakkaCatalog.map((z) => {
+              {displayedCatalog.map((z) => {
                 const placedNum = children.filter(
                   (c) => c.catalogId === z.id || c.name === z.name
                 ).length;
@@ -196,7 +373,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                   <button
                     key={z.id}
                     type="button"
-                    onClick={() => addZakka(z)}
+                    onClick={() => addItemToSurface(z)}
                     className="ac-btn ac-card w-full text-left p-2 flex items-center gap-2.5 hover:border-[#46b272] transition cursor-pointer relative"
                   >
                     <div className="w-11 h-11 rounded-xl bg-[#faf3e1] border border-[#e5d8bc] flex items-center justify-center shrink-0">
@@ -231,9 +408,9 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                   </button>
                 );
               })}
-              {zakkaCatalog.length === 0 && (
-                <p className="text-xs font-bold text-[#8a7763] py-4">
-                  「雑貨」ジャンルのアイテムがありません。左パネルの「登録/CSV」から追加できます。
+              {displayedCatalog.length === 0 && (
+                <p className="text-xs font-bold text-[#8a7763] py-4 text-center">
+                  該当する展示品がありません
                 </p>
               )}
             </div>
@@ -246,7 +423,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                 <Stage2D
                   stageConfig={detailStageConfig}
                   stageGeom={detailStageGeom}
-                  items={children}
+                  items={visibleChildren}
                   selectedId={selectedId}
                   printTitle=""
                   onSelect={setSelectedId}
@@ -277,11 +454,11 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           </div>
         </div>
 
-        {/* 下部：選択中の小物プロパティ編集バー（本体色・ラベル色・名称・サイズ） */}
+        {/* 下部：選択中の小物プロパティ編集バー（段移動・本体色・ラベル色・名称・サイズ） */}
         {selectedChild && (
           <div className="px-4 py-2.5 bg-[#fffdf5] border-t-2 border-[#e9dec6] flex flex-wrap items-center gap-3 text-xs">
             <span className="px-2.5 py-0.5 rounded-full bg-[#46b272] text-white text-[10.5px] font-extrabold shrink-0">
-              選択中の小物
+              選択中
             </span>
             <input
               type="text"
@@ -289,6 +466,26 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               onChange={(e) => updateChild(selectedChild.id, { name: e.target.value })}
               className="px-2.5 py-1 text-xs font-extrabold bg-[#f9f5e6] border-2 border-[#e2d5b8] rounded-xl w-44"
             />
+            {isShelf && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[#7c6855]">配置段</span>
+                <select
+                  value={Math.max(0, Math.min(shelfTiers.length - 1, selectedChild.shelfLevel ?? 0))}
+                  onChange={(e) => {
+                    const nextLv = parseInt(e.target.value, 10);
+                    updateChild(selectedChild.id, { shelfLevel: nextLv });
+                    setActiveLevel(nextLv);
+                  }}
+                  className="px-2 py-1 text-xs font-extrabold bg-[#f9f5e6] border-2 border-[#e2d5b8] rounded-xl text-[#4a3728] cursor-pointer"
+                >
+                  {shelfTiers.map((t) => (
+                    <option key={t.level} value={t.level}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-bold text-[#7c6855]">本体色</span>
               <input

@@ -288,7 +288,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
       dir.shadow.camera.bottom = -extent;
       dir.shadow.camera.updateProjectionMatrix();
     }
-  }, [stageGeom, showGrid, focusSingleItem, mood]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stageGeom, showGrid, Boolean(focusSingleItem), focusSingleItem?.id, mood]);
 
   // 初回カメラ位置合わせ
   useEffect(() => {
@@ -325,13 +326,22 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
       // 選択中のアイテムにハイライトリングを表示
       if (item.id === selectedId) {
-        const boxGeo = new THREE.BoxGeometry(item.w + 6, Math.max(2, item.z + 4), item.h + 6);
+        const isWallP =
+          item.genre === 'パネル' &&
+          (item.name.includes('壁掛け') || item.name.includes('A1') || item.topElevation !== undefined);
+        const boxGeo = new THREE.BoxGeometry(
+          item.w + 6,
+          Math.max(2, item.z + 4),
+          isWallP ? 6 : item.h + 6
+        );
         const edges = new THREE.EdgesGeometry(boxGeo);
         const line = new THREE.LineSegments(
           edges,
           new THREE.LineBasicMaterial({ color: '#d9480f' })
         );
-        line.position.y = Math.max(1, item.z / 2);
+        line.position.y = isWallP
+          ? Math.max(item.z, item.topElevation ?? 180) - item.z / 2
+          : Math.max(1, item.z / 2);
         model.add(line);
       }
 
@@ -345,15 +355,20 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     if (!cam || !ctrl) return;
 
     if (focusSingleItem) {
+      const isShelfFocus = focusSingleItem.genre === '棚';
       const maxDim = Math.max(focusSingleItem.w, focusSingleItem.h, focusSingleItem.z, 90);
-      const targetY = focusSingleItem.z * 0.72;
+      const targetY = isShelfFocus ? focusSingleItem.z * 0.52 : focusSingleItem.z * 0.72;
       ctrl.target.set(0, targetY, 0);
       if (preset === 'top') {
         cam.position.set(0, targetY + maxDim * 1.55, 1);
       } else if (preset === 'front') {
-        cam.position.set(0, targetY + maxDim * 0.3, maxDim * 1.5);
+        cam.position.set(0, targetY + maxDim * (isShelfFocus ? 0.08 : 0.3), maxDim * 1.55);
       } else {
-        cam.position.set(maxDim * 0.95, targetY + maxDim * 0.95, maxDim * 1.35);
+        cam.position.set(
+          maxDim * (isShelfFocus ? 0.75 : 0.95),
+          targetY + maxDim * (isShelfFocus ? 0.35 : 0.95),
+          maxDim * (isShelfFocus ? 1.45 : 1.35)
+        );
       }
       ctrl.update();
       return;

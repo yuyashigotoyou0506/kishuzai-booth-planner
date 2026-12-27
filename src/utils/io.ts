@@ -45,7 +45,7 @@ export function getSpecial3DModelNote(item: Pick<CatalogItem, 'name' | 'genre' |
   if (name.includes('紀州スギのソファ')) return '特別3Dモデル（幅広丸肘掛け紀州スギ無垢フレーム＋生成りクッション）';
   if (name.includes('ケヤキのダイニングテーブル')) return '特別3Dモデル（耳付きライブエッジケヤキ一枚板＋千切り＋2本板脚）';
   if (name.includes('KOGUCHI')) return '特別3Dモデル（木口寄せ木モザイク丸座面＋3本テーパー脚）';
-  if (name.includes('あかね材ハシゴシェルフ')) return '特別3Dモデル（マットブラックA字アイアン＋3段あかね材棚板＋背面ブレース）';
+  if (name.includes('あかね材ハシゴシェルフ')) return '特別3Dモデル（左右2基のA字ダブルはしごアイアン＋前後2枚あかね材棚板・段数可変）';
   if (name.includes('CAFE TABLE') || name.includes('BT-03')) return '特別3Dモデル（あかね材ヒノキ天板＋マットブラック1本角アイアン脚）';
   if (name.includes('ウッドフレームソファ') || name.includes('ＢＳ-01') || name.includes('BS-01')) return '特別3Dモデル（ヒノキ無垢直線フレーム＋背面縦格子＋北欧グレークッション）';
   if (name.includes('BC-01') || (maker === 'Re-barrack' && name.includes('アームチェア'))) return '特別3Dモデル（あかね材カーブ背板＋細身テーパー丸脚）';
@@ -54,6 +54,7 @@ export function getSpecial3DModelNote(item: Pick<CatalogItem, 'name' | 'genre' |
   if (genre === 'ラック' && maker === 'ソマノベース') return '特別3Dモデル（4段ひな壇ヒノキ什器＋24本どんぐり幼木）';
   if (genre === 'テーブル' && name.includes('長机')) return '特別3Dモデル（長机専用天板＋折りたたみ黒金属脚）';
   if (genre === '展示台' || genre === '屋台') return '特別3Dモデル（白木カウンター＆陳列棚＋無地アイボリー帆布屋根＋サクラノブ）';
+  if (genre === 'パネル' && (name.includes('壁掛け') || name.includes('A1'))) return '特別3Dモデル（壁掛けA1縦紙パネル・地面から上端高さ指定対応）';
   if (genre === 'パネル') return '特別3Dモデル（木製A型イーゼル＋展示パネル）';
   if (genre === 'タペストリー') return '特別3Dモデル（上下木製バー＋垂れ幕）';
   if (genre === 'ラック') return '特別3Dモデル（5段斜めポケット＋パンフレット）';
@@ -216,6 +217,17 @@ export function flattenPlacedItemsForReport(items: PlacedItem[]) {
   const exhibits = items.filter(isExhibitItem);
 
   for (const item of exhibits) {
+    const notes: string[] = [];
+    if (item.genre === '棚') {
+      const lv = item.shelfLevels ?? (item.name.includes('ハシゴ') ? 3 : 4);
+      notes.push(`${lv}段`);
+    }
+    if (item.topElevation !== undefined) {
+      notes.push(`壁掛け上端 ${Math.round(item.topElevation)}cm`);
+    }
+    if (item.children && item.children.length > 0) {
+      notes.push(`${item.genre === '棚' ? '棚上展示' : '天板小物'} ${item.children.length}点`);
+    }
     rows.push({
       階層: 'フロア',
       名称: item.name,
@@ -225,14 +237,16 @@ export function flattenPlacedItemsForReport(items: PlacedItem[]) {
       'H(高さcm)': Math.round(item.z),
       メーカー: item.maker || '',
       材質: item.material || '',
-      備考: item.children && item.children.length > 0 ? `天板小物 ${item.children.length}点` : '',
+      備考: notes.join(' / '),
     });
 
     if (item.children && item.children.length > 0) {
       for (const child of item.children) {
         if (!isExhibitItem(child)) continue;
+        const levelLabel =
+          item.genre === '棚' ? `（${(child.shelfLevel ?? 0) + 1}段目）` : ' 上';
         rows.push({
-          階層: `└ ${item.name} 上`,
+          階層: `└ ${item.name}${levelLabel}`,
           名称: child.name,
           ジャンル: child.genre,
           'W(幅cm)': Math.round(child.w),
@@ -240,7 +254,7 @@ export function flattenPlacedItemsForReport(items: PlacedItem[]) {
           'H(高さcm)': Math.round(child.z),
           メーカー: child.maker || '',
           材質: child.material || '',
-          備考: '天板配置',
+          備考: item.genre === '棚' ? `${(child.shelfLevel ?? 0) + 1}段目配置` : '天板配置',
         });
       }
     }

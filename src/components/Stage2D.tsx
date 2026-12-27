@@ -571,9 +571,20 @@ export const Stage2D: React.FC<Stage2DProps> = ({
                 if (item.genre === '区画' && zoneClip) {
                   return `W=${zoneClip.effW}×D=${zoneClip.effH} (有効${zoneClip.validAreaSqm.toFixed(1)}㎡)`;
                 }
+                const isWallP =
+                  item.genre === 'パネル' &&
+                  (item.name.includes('壁掛け') || item.name.includes('A1') || item.topElevation !== undefined);
+                if (isWallP) {
+                  const topY = item.topElevation ?? 180;
+                  return `W=${item.w}×H=${item.z} (上端${topY}cm)`;
+                }
+                const shelfSuffix =
+                  item.genre === '棚'
+                    ? ` [${item.shelfLevels ?? (item.name.includes('ハシゴ') ? 3 : 4)}段]`
+                    : '';
                 return item.z > 0
-                  ? `W=${item.w}×D=${item.h}×H=${item.z}`
-                  : `W=${item.w}×D=${item.h}`;
+                  ? `W=${item.w}×D=${item.h}×H=${item.z}${shelfSuffix}`
+                  : `W=${item.w}×D=${item.h}${shelfSuffix}`;
               })();
 
               const textScale = isDetailMode

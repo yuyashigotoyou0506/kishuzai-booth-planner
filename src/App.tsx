@@ -34,7 +34,7 @@ import { Stage2D } from './components/Stage2D';
 import { Viewport3D } from './components/Viewport3D';
 import { RightInspector } from './components/RightInspector';
 import { DetailModal } from './components/DetailModal';
-import { ConfirmClearModal, ExportModal, PrintModal } from './components/Modals';
+import { ConfirmClearModal, ExportModal, PlacementOptionModal, PrintModal } from './components/Modals';
 import { SetupWizardModal } from './components/SetupWizardModal';
 
 const STORAGE_KEY_STATE = 'kishuzai_planner_state_v1';
@@ -112,6 +112,11 @@ export default function App() {
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
+  // 棚の段数選択・壁掛けパネルの上端高さ設定を配置時に行うための一時待機
+  const [pendingPlacement, setPendingPlacement] = useState<{
+    cat: CatalogItem;
+    mode: 'shelf' | 'wall-panel';
+  } | null>(null);
   // アプリ起動時は常に初期設定ウィザード（会場サイズ確認→展示会情報→白紙開始）を表示
   const [showSetupWizard, setShowSetupWizard] = useState(true);
   const [wizardCanCancel, setWizardCanCancel] = useState(false);
@@ -230,8 +235,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedId, detailTargetId, commitItems, handleUndo, handleRedo]);
 
-  // カタログから会場中央へ配置
-  const addCatalogItemToStage = (cat: CatalogItem) => {
+  // 実際の配置確定処理
+  const placeCatalogItemImmediate = (
+    cat: CatalogItem,
+    extra?: { shelfLevels?: number; topElevation?: number }
+  ) => {
     const x = Math.round((stageGeom.width / 2 - cat.w / 2) / 10) * 10;
     const y = Math.round((stageGeom.height / 2 - cat.h / 2) / 10) * 10;
     const item: PlacedItem = {
@@ -250,10 +258,31 @@ export default function App() {
       color: cat.color || DEFAULT_WOOD_COLOR,
       textColor: '#222222',
       labelState: 'full',
+      ...(extra?.shelfLevels !== undefined ? { shelfLevels: extra.shelfLevels } : {}),
+      ...(extra?.topElevation !== undefined ? { topElevation: extra.topElevation } : {}),
     };
     commitItems((prev) => [...prev, item]);
     setSelectedId(item.id);
-    showToast(`「${cat.name}」を配置しました`);
+    const suffix =
+      extra?.shelfLevels !== undefined
+        ? `（${extra.shelfLevels}段）`
+        : extra?.topElevation !== undefined
+          ? `（上端高さ ${extra.topElevation}cm）`
+          : '';
+    showToast(`「${cat.name}」${suffix}を配置しました`);
+  };
+
+  // カタログから会場中央へ配置（棚は段数選択、壁掛けパネルは上端高さ入力モーダルを表示）
+  const addCatalogItemToStage = (cat: CatalogItem) => {
+    if (cat.genre === '棚') {
+      setPendingPlacement({ cat, mode: 'shelf' });
+      return;
+    }
+    if (cat.genre === 'パネル' && (cat.name.includes('壁掛け') || cat.name.includes('A1'))) {
+      setPendingPlacement({ cat, mode: 'wall-panel' });
+      return;
+    }
+    placeCatalogItemImmediate(cat);
   };
 
   // 障害物・通路の追加
@@ -789,17 +818,36 @@ export default function App() {
         )}
       </main>
 
-      {/* 天板詳細レイアウトモーダル */}
+      {/* 天板・棚の各段 詳細レイアウトモーダル */}
       {detailParent && (
         <DetailModal
           parentItem={detailParent}
           zakkaCatalog={zakkaCatalog}
-          onSave={(nextChildren) => {
-            handleUpdateItem(detailParent.id, { children: nextChildren });
+          allCatalog={catalog}
+          onSave={(nextChildren, nextShelfLevels) => {
+            handleUpdateItem(detailParent.id, {
+              children: nextChildren,
+              ...(nextShelfLevels !== undefined ? { shelfLevels: nextShelfLevels } : {}),
+            });
             setDetailTargetId(null);
-            showToast(`「${detailParent.name}」の天板レイアウトを保存しました`);
+            showToast(
+              `「${detailParent.name}」の${detailParent.genre === '棚' ? '各段' : '天板'}レイアウトを保存しました`
+            );
           }}
           onClose={() => setDetailTargetId(null)}
+        />
+      )}
+
+      {/* 棚の段数選択／壁掛けパネル高さ入力モーダル */}
+      {pendingPlacement && (
+        <PlacementOptionModal
+          item={pendingPlacement.cat}
+          mode={pendingPlacement.mode}
+          onConfirm={(opts) => {
+            placeCatalogItemImmediate(pendingPlacement.cat, opts);
+            setPendingPlacement(null);
+          }}
+          onClose={() => setPendingPlacement(null)}
         />
       )}
 

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
+  ArrowUpFromLine,
   Copy,
+  Layers,
   Leaf,
   Palette,
   RotateCw,
@@ -164,6 +166,14 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   }
 
   const isContainer = (CONTAINER_GENRES as readonly string[]).includes(item.genre);
+  const isShelf = item.genre === '棚';
+  const isLadder =
+    item.name.includes('ハシゴシェルフ') || item.name.includes('はしごシェルフ');
+  const currentShelfLevels = item.shelfLevels ?? (isLadder ? 3 : 4);
+  const isWallPanel =
+    item.genre === 'パネル' &&
+    (item.name.includes('壁掛け') || item.name.includes('A1') || item.topElevation !== undefined);
+  const currentTopElevation = item.topElevation ?? Math.max(item.z, 180);
   const safeBodyColor = normalizeHex(item.color, '#e8c396');
   const safeTextColor = normalizeHex(item.textColor, '#222222');
   const specialNote = getSpecial3DModelNote(item);
@@ -203,7 +213,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           )}
         </div>
 
-        {/* 天板詳細レイアウトボタン */}
+        {/* 天板／棚の各段 詳細レイアウトボタン */}
         {isContainer && (
           <button
             type="button"
@@ -211,13 +221,106 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             className="ac-btn ac-btn-leaf w-full py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
           >
             <Search className="w-4 h-4" />
-            天板の詳細レイアウト
+            {isShelf ? '棚の各段に展示品を配置' : '天板の詳細レイアウト'}
             {item.children && item.children.length > 0 && (
               <span className="bg-white text-[#2e8953] px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums">
                 {item.children.length}点
               </span>
             )}
           </button>
+        )}
+
+        {/* 棚専用：段数変更カード */}
+        {isShelf && (
+          <div className="ac-card p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-extrabold text-[#2e8953] flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5" />
+                棚の段数
+              </span>
+              <span className="text-[11px] font-extrabold text-[#4a3728] tabular-nums">
+                現在 {currentShelfLevels}段
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {[2, 3, 4, 5, 6].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => {
+                    const nextChildren = (item.children || []).map((c) => {
+                      const lv = c.shelfLevel ?? 0;
+                      return lv >= n ? { ...c, shelfLevel: n - 1 } : c;
+                    });
+                    onUpdate(item.id, { shelfLevels: n, children: nextChildren });
+                  }}
+                  className={`ac-btn py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
+                    currentShelfLevels === n
+                      ? 'bg-[#46b272] text-white border-[#2e8953]'
+                      : 'bg-[#f9f5e6] text-[#6e5a47] border-[#dfd1b2] hover:bg-[#efe6ce]'
+                  }`}
+                >
+                  {n}段
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 壁掛けパネル専用：地面から上端までの高さ設定カード */}
+        {isWallPanel && (
+          <div className="ac-card p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-extrabold text-[#2e8953] flex items-center gap-1">
+                <ArrowUpFromLine className="w-3.5 h-3.5" />
+                壁掛け高さ（上端）
+              </span>
+              <span className="text-[10.5px] font-bold text-[#7c6855] tabular-nums">
+                下端 {Math.max(0, currentTopElevation - item.z)}cm
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={item.z}
+                max={260}
+                step={5}
+                value={currentTopElevation}
+                onChange={(e) =>
+                  onUpdate(item.id, { topElevation: parseInt(e.target.value, 10) })
+                }
+                className="flex-1 accent-[#46b272] cursor-pointer"
+              />
+              <input
+                type="number"
+                min={item.z}
+                max={400}
+                value={Math.round(currentTopElevation)}
+                onChange={(e) =>
+                  onUpdate(item.id, {
+                    topElevation: Math.max(item.z, parseInt(e.target.value, 10) || item.z),
+                  })
+                }
+                className="w-16 px-1.5 py-1 text-xs font-extrabold tabular-nums bg-[#f9f5e6] border border-[#dfd1b2] rounded-lg text-center"
+              />
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {[160, 180, 200, 220].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => onUpdate(item.id, { topElevation: v })}
+                  className={`ac-btn py-1 rounded-lg text-[10px] font-extrabold tabular-nums cursor-pointer border ${
+                    currentTopElevation === v
+                      ? 'bg-[#e3f5e9] border-[#46b272] text-[#287c4b]'
+                      : 'bg-[#f9f5e6] border-[#dfd1b2] text-[#6e5a47] hover:bg-[#efe6ce]'
+                  }`}
+                >
+                  {v}cm
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* 寸法＆座標カード */}

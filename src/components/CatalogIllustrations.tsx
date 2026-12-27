@@ -251,12 +251,29 @@ export const ItemIllustration: React.FC<ItemIllustrationProps> = ({
   if (name.includes('ハシゴシェルフ')) {
     return (
       <svg viewBox="0 0 48 48" className={className} fill="none">
-        {/* A字黒鉄フレーム */}
-        <path d="M14 8 L9 41 M34 8 L39 41" stroke="#2c2c2c" strokeWidth="2.8" strokeLinecap="round" />
-        {/* 3段の木製棚板 */}
-        <rect x="12" y="14" width="24" height="4.5" rx="1.5" fill={fill} stroke={STROKE} strokeWidth="2" />
-        <rect x="10" y="24" width="28" height="4.5" rx="1.5" fill={fill} stroke={STROKE} strokeWidth="2" />
-        <rect x="8" y="34" width="32" height="4.5" rx="1.5" fill={fill} stroke={STROKE} strokeWidth="2" />
+        {/* 左右2基のA字黒アイアンはしごフレーム（実物仕様） */}
+        <path d="M14 8 L9 41 M14 8 L19 41" stroke="#22252a" strokeWidth="2.1" strokeLinecap="round" />
+        <path d="M34 8 L29 41 M34 8 L39 41" stroke="#22252a" strokeWidth="2.1" strokeLinecap="round" />
+        {/* 3段のあかね材棚板（両端がA字フレームから突き出す） */}
+        <rect x="6" y="15" width="36" height="4" rx="1.2" fill={fill} stroke={STROKE} strokeWidth="1.9" />
+        <rect x="6" y="24" width="36" height="4" rx="1.2" fill={fill} stroke={STROKE} strokeWidth="1.9" />
+        <rect x="6" y="33" width="36" height="4" rx="1.2" fill={fill} stroke={STROKE} strokeWidth="1.9" />
+      </svg>
+    );
+  }
+
+  if (name.includes('壁掛け') || (genre === 'パネル' && name.includes('A1'))) {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none">
+        {/* 壁掛け縦長A1紙パネル（イーゼルなし） */}
+        <rect x="13" y="7" width="22" height="32" rx="2" fill="#ffffff" stroke={STROKE} strokeWidth="2.3" />
+        {/* タイトル帯＆レイアウト線 */}
+        <rect x="16" y="11" width="16" height="4.5" rx="1" fill="#46b272" />
+        <rect x="16" y="18" width="16" height="9" rx="1.2" fill="#e7f5ec" stroke="#b7dec4" strokeWidth="1" />
+        <line x1="16" y1="31" x2="31" y2="31" stroke="#c8b99e" strokeWidth="2" strokeLinecap="round" />
+        <line x1="16" y1="35" x2="27" y2="35" stroke="#c8b99e" strokeWidth="2" strokeLinecap="round" />
+        {/* 上部ピン留めアクセント */}
+        <circle cx="24" cy="9" r="1.4" fill="#be7b3c" />
       </svg>
     );
   }

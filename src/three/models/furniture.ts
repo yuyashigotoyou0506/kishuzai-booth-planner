@@ -1185,112 +1185,229 @@ export function buildSofa(item: PlacedItem): THREE.Group {
   return g;
 }
 
+export interface ShelfTierInfo {
+  /** 段インデックス（0 = 1段目/最下段） */
+  level: number;
+  /** 表示ラベル（例: '1段目（最下段）'） */
+  label: string;
+  /** その段の棚板上面の高さ (cm) — 展示物を載せる正確なY座標 */
+  surfaceY: number;
+  /** 棚板の中心Y座標 (cm) */
+  boardCenterY: number;
+  /** 棚板の下端を受ける横桟Y座標 (cm) */
+  rungY: number;
+  /** その段の棚板厚み (cm) */
+  boardThick: number;
+  /** その段の有効幅 (cm) */
+  width: number;
+  /** その段の有効奥行 (cm) */
+  depth: number;
+}
+
 /**
- * Re-barrack『あかね材ハシゴシェルフ』
- * 特徴：床に正確接地する細いマットブラックA字アイアンラダー＋各段の横桟＋あかね材テクスチャ棚板3段＋背面クロスブレース
+ * 棚ジャンルのアイテムについて、段数に応じた各段の正確な棚板高さ・寸法を計算する
+ * （3Dモデル生成・子アイテム配置・詳細レイアウト画面すべてでこの共通計算を使用）
+ */
+export function getShelfTiers(item: PlacedItem): ShelfTierInfo[] {
+  const { w, h: d, z: H, name } = item;
+  const isLadder = name.includes('ハシゴシェルフ') || name.includes('はしごシェルフ');
+  const defaultLevels = isLadder ? 3 : 4;
+  const count = Math.max(1, Math.min(6, Math.round(item.shelfLevels ?? defaultLevels)));
+
+  const tiers: ShelfTierInfo[] = [];
+
+  if (isLadder) {
+    const pipeR = 0.72;
+    const boardThick = 2.6;
+    const minRatio = 0.2;
+    const maxRatio = 0.8;
+    for (let i = 0; i < count; i++) {
+      const ratio =
+        count === 1 ? 0.5 : minRatio + ((maxRatio - minRatio) * i) / (count - 1);
+      const rungY = H * ratio;
+      const boardCenterY = rungY + pipeR + boardThick / 2;
+      const surfaceY = rungY + pipeR + boardThick;
+      tiers.push({
+        level: i,
+        label: i === 0 ? '1段目（下）' : i === count - 1 ? `${i + 1}段目（上）` : `${i + 1}段目`,
+        surfaceY,
+        boardCenterY,
+        rungY,
+        boardThick,
+        width: w,
+        depth: d,
+      });
+    }
+  } else {
+    const boardThick = Math.max(2.6, Math.min(3.6, H * 0.03));
+    const minY = Math.max(boardThick + 4, H * 0.08);
+    const maxY = Math.max(minY + 10, H - boardThick / 2);
+    for (let i = 0; i < count; i++) {
+      const surfaceY =
+        count === 1 ? H * 0.5 : minY + ((maxY - minY) * i) / (count - 1);
+      const boardCenterY = surfaceY - boardThick / 2;
+      tiers.push({
+        level: i,
+        label: i === 0 ? '1段目（下）' : i === count - 1 ? `${i + 1}段目（上）` : `${i + 1}段目`,
+        surfaceY,
+        boardCenterY,
+        rungY: surfaceY - boardThick,
+        boardThick,
+        width: w,
+        depth: d,
+      });
+    }
+  }
+
+  return tiers;
+}
+
+/**
+ * Re-barrack（BokuMoku / Re-kumano PROJECT）『あかね材ハシゴシェルフ』
+ * 実物HP写真忠実仕様：
+ * - 左右それぞれに「2つのはしご状黒アイアンフレームが頂点でAの形（脚立型）に開いた独立ユニット」を計2基配置
+ * - 背面X字筋交いなしの軽やかで開放的な構造
+ * - 各段（デフォルト3段・段数変更可）に、均一奥行のあかね材ヒノキ棚板を前後2枚並べて横渡し（わずかなスリット隙間あり）
+ * - A字フレームが上へすぼまるため、上段ほど棚板両端の突き出しが大きくなる実物シルエット
  */
 export function buildLadderShelf(item: PlacedItem): THREE.Group {
   const g = new THREE.Group();
   const { w, h: d, z: H, color, material: sp } = item;
-  const pipeR = 1.1;
-  const metal = '#222428';
-  const topD = Math.max(8, d * 0.42);
-  const botHalfD = d / 2;
-  const topHalfD = topD / 2;
-  const frameX = w / 2 - 8;
+  const pipeR = 0.72;
+  const metal = '#1f2226';
+  const tiers = getShelfTiers(item);
 
-  // 左右A字アイアンフレーム（床 y=0 から頂点 y=H まで厳密接地）
-  [-frameX, frameX].forEach((fx) => {
-    const fBot = new THREE.Vector3(fx, 0, botHalfD);
-    const fTop = new THREE.Vector3(fx, H, topHalfD);
-    const bBot = new THREE.Vector3(fx, 0, -botHalfD);
-    const bTop = new THREE.Vector3(fx, H, -topHalfD);
+  // 左右2基の独立したA字型ダブルはしごフレーム
+  const unitCenterOffset = w * 0.3; // 左右ユニットの頂点X位置
+  const aHalfSpread = Math.min(w * 0.145, 21); // 正面から見たA字の片側開き（床面での半幅）
+  const frameHalfZ = Math.max(4, d / 2 - 1.2); // 手前ハシゴ柱と奥ハシゴ柱のZ位置（均一奥行）
 
-    addRodBetween(g, fBot, fTop, pipeR, pipeR, metal, 'metal', '', 10);
-    addRodBetween(g, bBot, bTop, pipeR, pipeR, metal, 'metal', '', 10);
-    // 頂点水平キャップバー
-    addRodBetween(g, fTop, bTop, pipeR, pipeR, metal, 'metal', '', 10);
-    // 床保護キャップ
-    addCylinder(g, pipeR * 1.3, pipeR * 1.3, 1.2, fx, 0.6, botHalfD, '#181818', 'matte', '', 10);
-    addCylinder(g, pipeR * 1.3, pipeR * 1.3, 1.2, fx, 0.6, -botHalfD, '#181818', 'matte', '', 10);
-  });
+  [-unitCenterOffset, unitCenterOffset].forEach((ux) => {
+    const xLeftBot = ux - aHalfSpread;
+    const xRightBot = ux + aHalfSpread;
 
-  // 3段の横桟（アイアン）＋あかね材棚板（横桟の上にピタッと乗る）
-  const ratios = [0.22, 0.54, 0.84];
-  const boardThick = 2.8;
-  ratios.forEach((r) => {
-    const rungY = H * r;
-    const halfDAtY = botHalfD + (topHalfD - botHalfD) * r;
-    // 左右フレームを繋ぐハシゴ横桟
-    [-frameX, frameX].forEach((fx) => {
+    // 手前側(+frameHalfZ) と 奥側(-frameHalfZ) にそれぞれ正面A字フレームを形成
+    [-frameHalfZ, frameHalfZ].forEach((fz) => {
+      // 左斜め脚（床 y=0 → 頂点 y=H）
       addRodBetween(
         g,
-        new THREE.Vector3(fx, rungY, halfDAtY),
-        new THREE.Vector3(fx, rungY, -halfDAtY),
-        pipeR * 0.9,
-        pipeR * 0.9,
+        new THREE.Vector3(xLeftBot, 0, fz),
+        new THREE.Vector3(ux, H, fz),
+        pipeR,
+        pipeR,
+        metal,
+        'metal',
+        '',
+        12
+      );
+      // 右斜め脚（床 y=0 → 頂点 y=H）
+      addRodBetween(
+        g,
+        new THREE.Vector3(xRightBot, 0, fz),
+        new THREE.Vector3(ux, H, fz),
+        pipeR,
+        pipeR,
+        metal,
+        'metal',
+        '',
+        12
+      );
+      // 床接地キャップ
+      addCylinder(g, pipeR * 1.35, pipeR * 1.35, 1.0, xLeftBot, 0.5, fz, '#141619', 'matte', '', 10);
+      addCylinder(g, pipeR * 1.35, pipeR * 1.35, 1.0, xRightBot, 0.5, fz, '#141619', 'matte', '', 10);
+    });
+
+    // 頂点の奥行き水平バー（手前A字頂点 ↔ 奥A字頂点を結合）
+    addRodBetween(
+      g,
+      new THREE.Vector3(ux, H, -frameHalfZ),
+      new THREE.Vector3(ux, H, frameHalfZ),
+      pipeR * 1.05,
+      pipeR * 1.05,
+      metal,
+      'metal',
+      '',
+      12
+    );
+
+    // 各段の高さで、左斜めハシゴ＆右斜めハシゴそれぞれに奥行き方向の水平横桟（棚受けバー）を渡す
+    tiers.forEach((tier) => {
+      const t = Math.min(1, Math.max(0, tier.rungY / H));
+      const xLeftAtY = xLeftBot + (ux - xLeftBot) * t;
+      const xRightAtY = xRightBot + (ux - xRightBot) * t;
+
+      // 左斜めハシゴの横桟
+      addRodBetween(
+        g,
+        new THREE.Vector3(xLeftAtY, tier.rungY, -frameHalfZ),
+        new THREE.Vector3(xLeftAtY, tier.rungY, frameHalfZ),
+        pipeR * 0.95,
+        pipeR * 0.95,
+        metal,
+        'metal',
+        '',
+        10
+      );
+      // 右斜めハシゴの横桟
+      addRodBetween(
+        g,
+        new THREE.Vector3(xRightAtY, tier.rungY, -frameHalfZ),
+        new THREE.Vector3(xRightAtY, tier.rungY, frameHalfZ),
+        pipeR * 0.95,
+        pipeR * 0.95,
         metal,
         'metal',
         '',
         10
       );
     });
-    // あかね材棚板（左右に少し張り出すハシゴシェルフらしいシルエット）
-    const shelfD = Math.max(10, halfDAtY * 2 - 1.5);
+  });
+
+  // 各段の棚板（実物仕様：1段につき前後2枚のあかね材ヒノキ集成材＋中央のわずかなスリット隙間）
+  const slit = Math.min(1.0, d * 0.04);
+  const plankD = Math.max(4, (d - slit) / 2);
+  const frontPlankZ = (plankD + slit) / 2;
+  const backPlankZ = -(plankD + slit) / 2;
+
+  tiers.forEach((tier) => {
     addRoundedBox(
       g,
       w,
-      boardThick,
-      shelfD,
+      tier.boardThick,
+      plankD,
       0,
-      rungY + pipeR + boardThick / 2,
-      0,
+      tier.boardCenterY,
+      frontPlankZ,
       color,
       'wood-akane',
-      sp,
-      0.5
+      sp || 'ヒノキ',
+      0.35
+    );
+    addRoundedBox(
+      g,
+      w,
+      tier.boardThick,
+      plankD,
+      0,
+      tier.boardCenterY,
+      backPlankZ,
+      color,
+      'wood-akane',
+      sp || 'ヒノキ',
+      0.35
     );
   });
-
-  // 背面クロス筋交い（ブレース）
-  const rLow = 0.22;
-  const rHigh = 0.84;
-  const zLow = -(botHalfD + (topHalfD - botHalfD) * rLow);
-  const zHigh = -(botHalfD + (topHalfD - botHalfD) * rHigh);
-  addRodBetween(
-    g,
-    new THREE.Vector3(-frameX, H * rLow, zLow),
-    new THREE.Vector3(frameX, H * rHigh, zHigh),
-    0.55,
-    0.55,
-    metal,
-    'metal',
-    '',
-    8
-  );
-  addRodBetween(
-    g,
-    new THREE.Vector3(frameX, H * rLow, zLow),
-    new THREE.Vector3(-frameX, H * rHigh, zHigh),
-    0.55,
-    0.55,
-    metal,
-    'metal',
-    '',
-    8
-  );
 
   return g;
 }
 
 /**
- * 標準木製棚
+ * 標準木製棚（段数選択対応）
  */
 export function buildShelf(item: PlacedItem): THREE.Group {
   const g = new THREE.Group();
   const { w, h: d, z: H, color, material: sp } = item;
   const postW = Math.max(3.2, Math.min(4.8, w * 0.045));
-  const thick = Math.max(2.8, H * 0.032);
   const ix = w / 2 - postW / 2;
   const iz = d / 2 - postW / 2;
 
@@ -1303,8 +1420,21 @@ export function buildShelf(item: PlacedItem): THREE.Group {
     addRoundedBox(g, postW, H, postW, lx, H / 2, lz, color, 'wood', sp, 0.4);
   });
 
-  [0.06, 0.37, 0.68, 0.98].forEach((r) => {
-    addRoundedBox(g, w, thick, d, 0, Math.max(thick / 2, H * r - thick / 2), 0, color, 'wood-horizontal', sp, 0.5);
+  const tiers = getShelfTiers(item);
+  tiers.forEach((tier) => {
+    addRoundedBox(
+      g,
+      w,
+      tier.boardThick,
+      d,
+      0,
+      tier.boardCenterY,
+      0,
+      color,
+      'wood-horizontal',
+      sp,
+      0.5
+    );
   });
   return g;
 }

@@ -6,6 +6,7 @@ import { CatalogItem, DEFAULT_WOOD_COLOR, PlacedItem, StageConfig } from '../typ
 export const DEFAULT_CATALOG: CatalogItem[] = [
   { id: 'cat-1781837767775', name: 'タペストリー', w: 95, h: 10, z: 240, genre: 'タペストリー', maker: '和歌山県', material: '紙', color: DEFAULT_WOOD_COLOR },
   { id: 'cat-1781837767776', name: '展示パネル', w: 59, h: 60, z: 140, genre: 'パネル', maker: '和歌山県', material: '紙', color: DEFAULT_WOOD_COLOR },
+  { id: 'cat-1781837767780', name: '壁掛けパネル（A1縦）', w: 59, h: 4, z: 84, genre: 'パネル', maker: '和歌山県', material: '紙', color: '#ffffff' },
   { id: 'cat-1781837767777', name: '長机（展示用）', w: 180, h: 45, z: 70, genre: 'テーブル', maker: '和歌山県', material: 'スギ', color: DEFAULT_WOOD_COLOR },
   { id: 'cat-1782463046900', name: 'ロッキングチェア', w: 69, h: 86, z: 95, genre: 'イス', maker: 'G.WORKS', material: 'スギ', color: DEFAULT_WOOD_COLOR },
   { id: 'cat-1782463046901', name: 'ふんわりスツール', w: 37, h: 30, z: 44, genre: 'イス', maker: 'G.WORKS', material: 'スギ', color: DEFAULT_WOOD_COLOR },

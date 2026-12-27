@@ -508,6 +508,38 @@ export function buildMarcheStall(item: PlacedItem): THREE.Group {
 }
 
 /**
+ * 壁掛けパネル（A1縦など：イーゼルや脚はなく、紙パネルが指定した高さで壁に掛かっているだけ）
+ * 地面からパネル上端までの高さ = item.topElevation ?? Math.max(item.z + 90, 180)
+ */
+export function buildWallPanel(item: PlacedItem): THREE.Group {
+  const g = new THREE.Group();
+  const { w, z: H, color, topElevation } = item;
+  const topY = Math.max(H, topElevation ?? 180);
+  const centerY = topY - H / 2;
+  const thick = 0.8; // 紙・薄型スチレンパネルの厚み（両面から見ても透けない）
+
+  const baseCol =
+    color && color.toLowerCase() !== '#e8c396' ? color : '#ffffff';
+
+  // パネル本体（紙が壁にフラットに掛かっているシンプルな表現）
+  const sheet = addBox(g, w, H, thick, 0, centerY, 0, baseCol, 'paper');
+  sheet.castShadow = true;
+  sheet.receiveShadow = true;
+
+  // ポスター紙面らしい控えめなレイアウト表現（正面 +Z 側）
+  const accentCol = '#2f8c55';
+  // 上部タイトル帯
+  addBox(g, w * 0.86, Math.max(4, H * 0.085), 0.15, 0, topY - H * 0.11, thick / 2 + 0.08, accentCol, 'paper');
+  // 本文・写真エリア風の淡いレイアウト枠
+  addBox(g, w * 0.84, H * 0.36, 0.12, 0, topY - H * 0.38, thick / 2 + 0.07, '#eef4ec', 'paper');
+  addBox(g, w * 0.78, Math.max(2, H * 0.025), 0.12, 0, topY - H * 0.64, thick / 2 + 0.07, '#d4d8d2', 'paper');
+  addBox(g, w * 0.66, Math.max(2, H * 0.025), 0.12, -w * 0.06, topY - H * 0.7, thick / 2 + 0.07, '#d4d8d2', 'paper');
+  addBox(g, w * 0.72, Math.max(2, H * 0.025), 0.12, -w * 0.03, topY - H * 0.76, thick / 2 + 0.07, '#d4d8d2', 'paper');
+
+  return g;
+}
+
+/**
  * 展示パネル（床 y=0 に厳密接地する木製A型イーゼル＋受け桟＋白展示パネル）
  */
 export function buildEaselPanel(item: PlacedItem): THREE.Group {
